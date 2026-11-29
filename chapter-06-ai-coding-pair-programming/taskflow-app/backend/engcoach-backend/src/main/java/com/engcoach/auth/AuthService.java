@@ -10,6 +10,7 @@ import com.engcoach.common.InvalidCredentialsException;
 import com.engcoach.common.InvalidOrExpiredResetTokenException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -64,7 +65,13 @@ public class AuthService {
 
         String passwordHash = passwordEncoder.encode(request.password());
         User user = new User(request.email(), passwordHash);
-        user = userRepository.save(user);
+        try {
+            user = userRepository.save(user);
+        } catch (DataIntegrityViolationException ex) {
+            // Finding R5: another request registered the same email between the check above and this
+            // insert; the unique constraint on email stopped it. Same failure as the ordinary duplicate.
+            throw new EmailAlreadyRegisteredException(request.email());
+        }
 
         JwtService.IssuedToken issuedToken = jwtService.issueAccessToken(user.getId());
         return AuthResponse.bearer(issuedToken.token(), issuedToken.expiresAt());
