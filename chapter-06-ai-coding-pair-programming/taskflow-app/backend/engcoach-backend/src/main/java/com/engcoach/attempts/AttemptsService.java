@@ -29,6 +29,7 @@ import com.engcoach.tests.TestPart;
 import com.engcoach.tests.TestPartRepository;
 import com.engcoach.tests.ToeicTest;
 import com.engcoach.tests.ToeicTestRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -217,7 +218,9 @@ public class AttemptsService {
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
 
-    @Transactional
+    // Not @Transactional on purpose (finding R6): if two saves race, the loser's insert violates the
+    // unique (attempt, question) constraint. Each repository call here is its own short transaction,
+    // so that failure can be caught below and turned into an update of the winner's row.
     public AnswerResponse saveAnswer(Long userId, Long attemptId, Long questionId, SaveAnswerRequest request) {
         Attempt attempt = attemptRepository.findById(attemptId)
                 .orElseThrow(AttemptNotFoundException::new);
@@ -257,7 +260,15 @@ public class AttemptsService {
             answer.setChosenOption(request.getChosenOption());
         }
         answer.setAnsweredAt(Instant.now());
-        answer = answerRepository.save(answer);
+        try {
+            answer = answerRepository.save(answer);
+        } catch (DataIntegrityViolationException raced) {
+            Answer existing = answerRepository.findByAttemptIdAndQuestionId(attemptId, questionId)
+                    .orElseThrow(() -> raced);
+            existing.setChosenOption(request.getChosenOption());
+            existing.setAnsweredAt(Instant.now());
+            answer = answerRepository.save(existing);
+        }
 
         return AnswerResponse.from(answer);
     }
