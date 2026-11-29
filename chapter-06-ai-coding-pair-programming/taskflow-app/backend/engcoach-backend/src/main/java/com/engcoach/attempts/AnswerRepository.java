@@ -20,6 +20,9 @@ public interface AnswerRepository extends JpaRepository<Answer, Long> {
      */
     List<Answer> findByAttemptId(Long attemptId);
 
+    /** All answers of the given attempts in one query (used by the streak, finding R9). */
+    List<Answer> findByAttemptIdIn(java.util.Collection<Long> attemptIds);
+
     /**
      * S10a, approved decision #6: {@code Attempt}/{@code Answer} have no
      * JPA {@code @OneToMany} relationship (only a plain FK column), so

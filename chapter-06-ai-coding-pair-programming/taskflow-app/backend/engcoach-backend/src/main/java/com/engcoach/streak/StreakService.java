@@ -12,8 +12,10 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /** The days a learner answered questions, their study streak, and the study days of one month. */
@@ -38,9 +40,15 @@ public class StreakService {
         LocalDate today = LocalDate.now(zone);
         YearMonth shown = monthOf(month, today);
 
-        Set<LocalDate> studyDays = new HashSet<>();
+        // Two queries however many attempts there are (finding R9), instead of one per attempt.
+        Map<Long, Attempt> attemptsById = new HashMap<>();
         for (Attempt attempt : attemptRepository.findByUserId(userId)) {
-            for (Answer answer : answerRepository.findByAttemptId(attempt.getId())) {
+            attemptsById.put(attempt.getId(), attempt);
+        }
+        Set<LocalDate> studyDays = new HashSet<>();
+        if (!attemptsById.isEmpty()) {
+            for (Answer answer : answerRepository.findByAttemptIdIn(attemptsById.keySet())) {
+                Attempt attempt = attemptsById.get(answer.getAttemptId());
                 // Answers saved before answeredAt existed fall back to the day the attempt started.
                 Instant when = answer.getAnsweredAt() != null ? answer.getAnsweredAt() : attempt.getStartedAt();
                 studyDays.add(when.atZone(zone).toLocalDate());
