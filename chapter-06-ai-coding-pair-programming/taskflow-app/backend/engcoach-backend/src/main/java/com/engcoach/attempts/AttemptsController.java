@@ -76,6 +76,13 @@ public class AttemptsController {
         return ResponseEntity.ok(response);
     }
 
+    @GetMapping("/{id}/result")
+    public ResponseEntity<SubmitAttemptResponse> getResult(@PathVariable Long id,
+                                                             Authentication authentication) {
+        Long userId = (Long) authentication.getPrincipal();
+        return ResponseEntity.ok(attemptsService.getResult(userId, id));
+    }
+
     @PostMapping("/{id}/submit")
     public ResponseEntity<SubmitAttemptResponse> submitAttempt(@PathVariable Long id,
                                                                   Authentication authentication) {

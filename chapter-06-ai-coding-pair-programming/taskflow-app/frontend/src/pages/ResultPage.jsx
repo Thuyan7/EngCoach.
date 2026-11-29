@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
-import { getAttempt, getAttemptScore, retryExplanation, submitAttempt } from "../api/attempts.js";
+import { getAttempt, getAttemptResult, getAttemptScore, retryExplanation } from "../api/attempts.js";
 import { useAuth } from "../auth/AuthContext.jsx";
 import WordPicker from "../components/WordPicker.jsx";
 import { EstimateCards, PartBars, validParts } from "../components/ScoreInsights.jsx";
@@ -11,10 +11,9 @@ const letter = (i) => String.fromCharCode(65 + i);
 //  - Score and per-answer explanations come from POST /attempts/{id}/submit
 //    (S8a/S8b). Arriving from the test screen, that response is passed in the
 //    navigation state. After a refresh or a revisit there is no state, so the
-//    page calls the same endpoint again — safe because submitting an
-//    already-submitted attempt is idempotent (same stored score and
-//    explanations, nothing regraded). An attempt that is NOT submitted is
-//    sent back to the test screen first, so this page can never grade one.
+//    page reads the stored result with the read-only GET /attempts/{id}/result
+//    (finding D3): it never submits or grades anything. An attempt that is NOT
+//    submitted is sent back to the test screen first.
 //  - Question text and options come from GET /attempts/{id}.
 export default function ResultPage() {
   const { attemptId } = useParams();
@@ -39,7 +38,7 @@ export default function ResultPage() {
           setLoad({ status: "notSubmitted" });
           return;
         }
-        const graded = location.state?.result ?? (await submitAttempt(token, attemptId));
+        const graded = location.state?.result ?? (await getAttemptResult(token, attemptId));
         if (cancelled) return;
         setAttempt(detail);
         setResult(graded);

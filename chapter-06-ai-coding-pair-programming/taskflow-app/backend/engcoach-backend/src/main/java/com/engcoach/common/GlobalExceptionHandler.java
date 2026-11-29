@@ -113,6 +113,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(AttemptNotSubmittedException.class)
+    public ProblemDetail handleAttemptNotSubmitted(AttemptNotSubmittedException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.getMessage());
+        problem.setType(URI.create(PROBLEM_BASE + "attempt-not-submitted"));
+        problem.setTitle("Attempt not submitted");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return problem;
+    }
+
     @ExceptionHandler(AttemptNotInProgressException.class)
     public ProblemDetail handleAttemptNotInProgress(AttemptNotInProgressException ex,
                                                       HttpServletRequest request) {
