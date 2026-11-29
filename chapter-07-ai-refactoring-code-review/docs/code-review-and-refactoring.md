@@ -29,7 +29,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R9 | medium | risk | N+1 in streak calculation | accepted, closed in P7.3 | Fixed; see closure note under R9 |
 | R10 | low | risk | Concurrent submits can grade twice | accepted, closed in P7.3 | Fixed; see closure note under R10 |
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
-| D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted | Fix in code |
+| D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted, closed in P7.3 | Fixed; see closure note under D2 |
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted | Fix in code |
 | L1 | medium | limitation | Password reset token written to the log | accepted | Restrict to dev profile; real email delivery stays out of scope |
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted | Documentation update, no code change |
@@ -57,6 +57,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: defect.
 - Evidence: `(java)tests/TestCatalogService.java:27-28` throws `AttemptNotFoundException` when a Test is missing or unpublished, so the problem type and title talk about an attempt.
 - Smallest fix: add `TestNotFoundException` with a 404 handler.
+- Closure (P7.3, 2026-11-29): Closed. CI before the fix (PR #30): `Tests run: 154, Failures: 2`; `GET /tests/999999` and starting an attempt on an unknown Test both returned `.../attempt-not-found` where `.../test-not-found` was expected; the unknown-attempt test passed as an invariant. The first CI run of that commit failed only because Maven Central returned HTTP 429 (infrastructure); the job was re-run and gave the red result above. Fix: new `TestNotFoundException` with a 404 handler (`.../test-not-found`, title "Test not found") in `GlobalExceptionHandler`, used in `TestCatalogService.getTest` and, as a deliberate extension of the finding (same root cause, not cited in its evidence), in `AttemptsService.startSelectedTest`. Status stays 404; an unknown attempt id still returns `attempt-not-found`. Intended behavior change: only the problem `type` and `title` for a missing or unpublished Test. After the fix CI reported `Tests run: 154, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `tests/TestNotFoundProblemTest` (3). The frontend was checked only by search, not screen by screen, for use of this problem type. `openapi.yaml` unchanged (404 already exists; the detailed problem types belong to L2). Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### D3 - ResultPage uses POST to read a result
 - Severity: low. Category: defect.
