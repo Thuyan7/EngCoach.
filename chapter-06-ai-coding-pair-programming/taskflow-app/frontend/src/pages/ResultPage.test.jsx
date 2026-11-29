@@ -126,15 +126,16 @@ describe("Result screen (S9)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Still unavailable");
   });
 
-  it("after a refresh (no navigation state) it rebuilds the result from the idempotent submit endpoint", async () => {
+  it("after a refresh (no navigation state) it reads the stored result and never submits", async () => {
     const fetchMock = routeFetch({
       "GET /attempts/7": () => jsonResponse(200, submitted()),
-      "POST /attempts/7/submit": () => jsonResponse(200, gradedResult()),
+      "GET /attempts/7/result": () => jsonResponse(200, gradedResult()),
     });
     renderApp("/result/7");
 
     expect(await screen.findByText("2 / 5")).toBeInTheDocument();
-    expect(fetchMock.mock.calls.filter(([url]) => url === "/attempts/7/submit")).toHaveLength(1);
+    expect(fetchMock.mock.calls.filter(([url]) => url === "/attempts/7/result")).toHaveLength(1);
+    expect(fetchMock.mock.calls.some(([url]) => url === "/attempts/7/submit")).toBe(false);
   });
 
   it("an attempt that is not submitted is sent back to the test screen and is never graded", async () => {
@@ -183,7 +184,7 @@ describe("Result screen (S9)", () => {
     let calls = 0;
     routeFetch({
       "GET /attempts/7": () => (++calls === 1 ? jsonResponse(500, { title: "x" }) : jsonResponse(200, submitted())),
-      "POST /attempts/7/submit": () => jsonResponse(200, gradedResult()),
+      "GET /attempts/7/result": () => jsonResponse(200, gradedResult()),
     });
     renderApp("/result/7");
 
