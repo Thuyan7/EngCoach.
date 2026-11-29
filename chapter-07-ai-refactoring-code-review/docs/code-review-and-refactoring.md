@@ -22,7 +22,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R2 | high | risk | Submit calls the AI sequentially with no timeout | accepted, closed in P7.3 | Fixed; see closure note under R2 |
 | R3 | medium | risk | Unsafe production defaults | accepted, closed in P7.3 | Fixed; see closure note under R3 |
 | R4 | medium | risk | No generic or DataIntegrityViolation handler | accepted, closed in P7.3 | Fixed; see closure note under R4 |
-| R5 | medium | risk | Register race on duplicate email | accepted | Fix in code |
+| R5 | medium | risk | Register race on duplicate email | accepted, closed in P7.3 | Fixed; see closure note under R5 |
 | R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted | Fix in code |
 | R7 | medium | risk | No indexes or foreign keys on core tables | accepted | Indexes in code; foreign keys only if they stay minimal |
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
@@ -103,6 +103,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: medium. Category: risk.
 - Evidence: `(java)auth/AuthService.java:60-67` checks `existsByEmailIgnoreCase` and then saves. The `email` column is unique (`User.java:28`), so no duplicate is created, but the losing concurrent request gets `DataIntegrityViolationException` (see R4) and a 500 instead of the documented "email already registered" failure.
 - Smallest fix: catch `DataIntegrityViolationException` around `save` and throw `EmailAlreadyRegisteredException`.
+- Closure (P7.3, 2026-11-29): Closed. Correction to the finding: after R4 was fixed, the losing request already received 409 `data-conflict` instead of a 500, so the remaining defect was the wrong problem type. CI before the fix (PR #25): `Tests run: 144, Failures: 1`; `$.type` was `.../data-conflict` where `.../email-already-registered` was expected; the ordinary-duplicate test passed. Fix: `AuthService.register` catches `DataIntegrityViolationException` around `save` and throws `EmailAlreadyRegisteredException`, the same failure as the ordinary duplicate check (409 `email-already-registered`). No second user is created. After the fix CI reported `Tests run: 144, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `auth/AuthRegistrationRaceTest` (2). The race is simulated deterministically (the existence check is stubbed to report "not registered"); it was not reproduced with two truly concurrent requests. `openapi.yaml` unchanged (409 for a duplicate email already exists). Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R6 - Answer save race
 - Severity: medium. Category: risk.
