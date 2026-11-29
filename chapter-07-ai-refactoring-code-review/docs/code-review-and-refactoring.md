@@ -34,7 +34,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | L1 | medium | limitation | Password reset token written to the log | accepted | Restrict to dev profile; real email delivery stays out of scope |
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted | Documentation update, no code change |
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted | Document the limitation; no code change |
-| L4 | low | limitation | Login timing differs for unknown email | accepted | Fix in code |
+| L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
 | Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted | Owner to confirm in P7.3 whether to keep or remove the scheduling fields |
 | P1 | low | preference | String-typed attempt type and status | accepted | Non-blocking; do last |
 | P2 | low | preference | Mock data code no longer used by the frontend (suspected) | accepted | Verify it is unused, then remove |
@@ -173,6 +173,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: limitation.
 - Evidence: `(java)auth/AuthService.java:82-83` returns immediately when the email is unknown and skips the password hash comparison. The message is the same but the timing differs (suspected, not measured). `forgotPassword` responds identically (`:100-108`).
 - Smallest fix: compare against a dummy hash when the user is not found.
+- Closure (P7.3, 2026-11-29): `AuthService.login` now runs `passwordEncoder.matches` against a precomputed dummy hash when the email is unknown, then throws the same `InvalidCredentialsException`. Regression tests: `LoginTimingTest` (red on the old code with "Wanted but not invoked", green after the fix; 160 backend tests pass) and an invariant test that unknown email and wrong password return the same 401 problem. Limit: the test checks the mechanism (same hash work), not wall-clock time, which was not measured before or after. No API change, so `openapi.yaml` is unchanged.
 
 #### Q1 - Leitner box / nextReviewAt and "adaptive learning"
 - Severity: low. Category: limitation (owner decision).
