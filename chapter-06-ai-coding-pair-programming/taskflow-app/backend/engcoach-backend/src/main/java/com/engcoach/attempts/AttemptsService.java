@@ -18,6 +18,7 @@ import com.engcoach.common.AttemptTimeExpiredException;
 import com.engcoach.common.InvalidAnswerException;
 import com.engcoach.common.ExplanationRetryNotAllowedException;
 import com.engcoach.common.PartHasNoQuestionsException;
+import com.engcoach.common.TestNotFoundException;
 import com.engcoach.common.UnsupportedAttemptTypeException;
 import com.engcoach.parts.Question;
 import com.engcoach.parts.QuestionRepository;
@@ -188,7 +189,7 @@ public class AttemptsService {
             throw new PartHasNoQuestionsException();
         }
         ToeicTest test = toeicTestRepository.findById(request.getTestId())
-                .filter(ToeicTest::isPublished).orElseThrow(AttemptNotFoundException::new);
+                .filter(ToeicTest::isPublished).orElseThrow(TestNotFoundException::new);
         List<TestPart> availableParts = testPartRepository.findByTestIdOrderBySortOrderAsc(test.getId());
         Set<String> requested = Set.copyOf(request.getParts());
         if (requested.size() != request.getParts().size()) throw new PartHasNoQuestionsException();

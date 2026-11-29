@@ -84,6 +84,15 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return problem;
     }
 
+    @ExceptionHandler(TestNotFoundException.class)
+    public ProblemDetail handleTestNotFound(TestNotFoundException ex, HttpServletRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ex.getMessage());
+        problem.setType(URI.create(PROBLEM_BASE + "test-not-found"));
+        problem.setTitle("Test not found");
+        problem.setInstance(URI.create(request.getRequestURI()));
+        return problem;
+    }
+
     @ExceptionHandler(AttemptAccessDeniedException.class)
     public ProblemDetail handleAttemptAccessDenied(AttemptAccessDeniedException ex,
                                                      HttpServletRequest request) {
