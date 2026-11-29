@@ -101,9 +101,11 @@ paths:
         one (resume semantics, S6a). `part` is required for
         PART_PRACTICE and ignored for MOCK_TEST. S11: a MOCK_TEST attempt
         gets a fixed 7200-second (2-hour) timeLimitSeconds, matching the
-        real TOEIC test duration; PART_PRACTICE stays untimed. Starting a
-        MOCK_TEST when the question bank is entirely empty is rejected
-        the same way an empty Part is (422) — same rule, generalized.
+        real TOEIC test duration; PART_PRACTICE stays untimed. R8: a MOCK_TEST
+        runs on one fixed Test, the published Test with the smallest id,
+        and the attempt stores its testId. When there is no published Test,
+        or that Test has no questions, the start is rejected the same way
+        an empty Part is (422).
       security: [ { bearerAuth: [] } ]
       requestBody:
         required: true
@@ -117,7 +119,7 @@ paths:
                 part: { type: string, nullable: true }
       responses:
         "201": { description: Attempt created (or existing in-progress attempt resumed) }
-        "422": { description: "PART_PRACTICE requested for a Part with no questions available yet (RFC 9457 problem)" }
+        "422": { description: "PART_PRACTICE requested for a Part with no questions available yet, or MOCK_TEST requested with no published Test that has questions (RFC 9457 problem)" }
     get:
       summary: List the authenticated user's attempt history
       description: >
@@ -182,11 +184,10 @@ paths:
                     description: >
                       What the test screen needs to render the attempt (S7b).
                       For PART_PRACTICE: every question of the attempt's Part,
-                      ordered by id. For MOCK_TEST: every question in the
-                      whole bank, ordered by id (S11 — the real TOEIC
-                      question-bank source is still an open product question,
-                      OQ-001. The provided full mock seed contains 200 questions, but this
-                      endpoint returns the rows actually present in the database.
+                      ordered by id. For MOCK_TEST (since R8): every question
+                      of the attempt's fixed Test, in the Test's order, with
+                      their groups. A MOCK_TEST started before R8 has no
+                      Test and still returns the whole bank, ordered by id.
                       Never includes the correct option.
                     type: array
                     items:
@@ -256,7 +257,8 @@ paths:
         persisted the first time rather than regrading — an answer saved
         after submission is never counted. For PART_PRACTICE,
         totalQuestions is every Question in the Part; for MOCK_TEST
-        (since S11) it is every Question in the whole bank — in both
+        (since R8) it is every Question of its fixed Test (a MOCK_TEST
+        started before R8 keeps the whole bank) — in both
         cases an unanswered question counts as incorrect (no Answer row
         exists for it). S8b: on the first (real) grading pass, every
         incorrect answer also gets an AI-generated explanation

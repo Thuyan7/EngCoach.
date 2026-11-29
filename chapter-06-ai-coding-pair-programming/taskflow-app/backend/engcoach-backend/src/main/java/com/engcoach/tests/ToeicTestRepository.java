@@ -5,6 +5,7 @@ import java.util.List;
 
 public interface ToeicTestRepository extends JpaRepository<ToeicTest, Long> {
     List<ToeicTest> findByPublishedTrueOrderByIdAsc();
+    java.util.Optional<ToeicTest> findFirstByPublishedTrueOrderByIdAsc();
 
     boolean existsByTitle(String title);
 
