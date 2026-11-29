@@ -20,7 +20,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | D1 | high | defect | Unsupported attempt type causes a 500 that is not RFC 9457 | accepted, closed in P7.3 | Fixed; see closure note under D1 |
 | R1 | high | risk | No CORS configuration in the backend | accepted, closed in P7.3 | Fixed; see closure note under R1 |
 | R2 | high | risk | Submit calls the AI sequentially with no timeout | accepted, closed in P7.3 | Fixed; see closure note under R2 |
-| R3 | medium | risk | Unsafe production defaults | accepted | Fix in code/config |
+| R3 | medium | risk | Unsafe production defaults | accepted, closed in P7.3 | Fixed; see closure note under R3 |
 | R4 | medium | risk | No generic or DataIntegrityViolation handler | accepted, closed in P7.3 | Fixed; see closure note under R4 |
 | R5 | medium | risk | Register race on duplicate email | accepted | Fix in code |
 | R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted | Fix in code |
@@ -88,6 +88,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Evidence: `BE resources/application.yml:7` default DB password `1234`; `:22` default JWT secret (the comment says not to deploy with it, but nothing fails at startup); `:33`, `:35`, `:37` seed, import and refresh flags default to `true` while the comment at `:32` says "Leave false for normal/production deployments".
 - Impact: a missing environment variable still starts production with a public secret, loads sample data, and overwrites generated Tests in place.
 - Smallest fix: default the seed flags to `false` (enable them in a dev profile) and fail fast when the secret is the default value in a production profile.
+- Closure (P7.3, 2026-11-29): Closed. CI before the fix (PR #24): `Tests run: 142, Failures: 4`; all four new tests failed on real behavior (the three question-bank flags defaulted to `true`, `JWT_SECRET` and `DB_PASSWORD` had built-in defaults, and `application-dev.yml` did not exist). Fix: in `application.yml`, `DB_PASSWORD` and `JWT_SECRET` have no default (a missing value stops the application at startup with "Could not resolve placeholder") and the three flags (`ENGCOACH_SEED_SAMPLE_QUESTIONS`, `ENGCOACH_IMPORT_GENERATED_TESTS`, `ENGCOACH_REFRESH_GENERATED_TESTS`) default to `false`; the new `application-dev.yml` restores the old local values (password `1234`, a dev-only JWT secret, flags `true`) for the `dev` profile. Intended behavior change: local runs must use the `dev` profile (`mvn spring-boot:run "-Dspring-boot.run.profiles=dev"`); a deployment must set `DB_PASSWORD` and `JWT_SECRET` and must not use `dev`. README run instructions and variable table updated. After the fix CI reported `Tests run: 142, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `config/ProductionDefaultsTest` (4), which read the real `src/main` files because `src/test/resources/application.yml` shadows them in other tests. `openapi.yaml` unchanged. Not verified by starting the application against a real MySQL; verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R4 - No generic or DataIntegrityViolation handler
 - Severity: medium. Category: risk.
