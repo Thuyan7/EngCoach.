@@ -1,6 +1,6 @@
 package com.engcoach.tests;
 
-import com.engcoach.common.AttemptNotFoundException;
+import com.engcoach.common.TestNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
@@ -25,7 +25,7 @@ public class TestCatalogService {
     @Transactional(readOnly = true)
     public ToeicTestView getTest(Long testId) {
         ToeicTest test = testRepository.findById(testId).filter(ToeicTest::isPublished)
-                .orElseThrow(AttemptNotFoundException::new);
+                .orElseThrow(TestNotFoundException::new);
         return ToeicTestView.from(test, testPartRepository.findByTestIdOrderBySortOrderAsc(testId));
     }
 }
