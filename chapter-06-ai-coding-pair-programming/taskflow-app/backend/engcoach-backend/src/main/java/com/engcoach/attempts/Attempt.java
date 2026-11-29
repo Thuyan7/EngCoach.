@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 
 import java.time.Instant;
@@ -47,7 +48,8 @@ import java.time.Instant;
  * filled with the minimum needed, not invented beyond it.
  */
 @Entity
-@Table(name = "attempts")
+// Finding R7: every attempts query (history, resume, progress, streak) filters by user_id, most also by status.
+@Table(name = "attempts", indexes = @Index(name = "idx_attempts_user_status", columnList = "user_id, status"))
 public class Attempt {
 
     public static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
