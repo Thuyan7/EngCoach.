@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 
 /**
  * Maps to the {@code Answer} entity in
@@ -25,7 +26,9 @@ import jakarta.persistence.Table;
  * is ever requested for it).
  */
 @Entity
-@Table(name = "answers")
+// Finding R6: one row per (attempt, question), enforced by the database.
+@Table(name = "answers", uniqueConstraints = @UniqueConstraint(
+        name = "uk_answers_attempt_question", columnNames = {"attempt_id", "question_id"}))
 public class Answer {
 
     /** S8b: Anthropic call succeeded; {@code explanationText} is usable. */

@@ -23,7 +23,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R3 | medium | risk | Unsafe production defaults | accepted, closed in P7.3 | Fixed; see closure note under R3 |
 | R4 | medium | risk | No generic or DataIntegrityViolation handler | accepted, closed in P7.3 | Fixed; see closure note under R4 |
 | R5 | medium | risk | Register race on duplicate email | accepted, closed in P7.3 | Fixed; see closure note under R5 |
-| R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted | Fix in code |
+| R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted, closed in P7.3 | Fixed; see closure note under R6 |
 | R7 | medium | risk | No indexes or foreign keys on core tables | accepted | Indexes in code; foreign keys only if they stay minimal |
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
 | R9 | medium | risk | N+1 in streak calculation | accepted | Fix in code |
@@ -111,6 +111,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Evidence: `(java)attempts/AttemptsService.java:247-255` reads and then upserts by (attempt, question). `Answer.java` declares no unique constraint (a search for `unique`, `@Index` and `@Version` across `main` finds only `VocabWord`, `PasswordResetToken` and `User`). The frontend serialises saves per question (`FE pages/TestPage.jsx:200`, `chains`), so this needs two tabs or devices on the same attempt.
 - Suspected (not reproduced): duplicate rows, after which `findByAttemptIdAndQuestionId` fails with more than one result.
 - Smallest fix: unique constraint on `(attempt_id, question_id)` and handle the violation by updating the existing row.
+- Closure (P7.3, 2026-11-29): Closed. CI before the fix (PR #26): `Tests run: 146, Failures: 2`; the database accepted a second answer for the same (attempt, question), and after a simulated race there were 2 rows instead of 1. Fix: unique constraint `uk_answers_attempt_question` on `answers(attempt_id, question_id)`; `saveAnswer` is no longer one `@Transactional` method (each repository call is its own short transaction), so a save that loses the race and hits the constraint is caught and turned into an update of the existing row. Intended behavior change: the losing save now succeeds by updating the winner's row. `saveAnswer` is the only place that creates an `Answer`. After the fix CI reported `Tests run: 146, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `attempts/AnswerUniquenessTest` (2). `openapi.yaml` unchanged. Deployment note: the project uses `ddl-auto: update`; an existing database that already has duplicate rows will not get the constraint (Hibernate logs a warning and starts). Check with `SELECT attempt_id, question_id, COUNT(*) FROM answers GROUP BY attempt_id, question_id HAVING COUNT(*) > 1;` and remove duplicates first. The race was simulated with a stub, not reproduced with two truly concurrent requests. Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R7 - No indexes or foreign keys on core tables
 - Severity: medium. Category: risk.
