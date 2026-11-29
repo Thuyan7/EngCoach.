@@ -27,7 +27,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R7 | medium | risk | No indexes or foreign keys on core tables | accepted, closed in P7.3 (foreign keys deferred) | Index added; see closure note under R7 |
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
 | R9 | medium | risk | N+1 in streak calculation | accepted, closed in P7.3 | Fixed; see closure note under R9 |
-| R10 | low | risk | Concurrent submits can grade twice | accepted | Fix in code |
+| R10 | low | risk | Concurrent submits can grade twice | accepted, closed in P7.3 | Fixed; see closure note under R10 |
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted | Fix in code |
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted | Fix in code |
@@ -139,6 +139,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: risk.
 - Evidence: `(java)attempts/AttemptGradingService.java:65-101` has no locking and no `@Version`. Two concurrent requests can both see `IN_PROGRESS`, both grade, and `submitAttempt` (`AttemptsService.java:388-393`) then calls the AI twice. The frontend has `submissionLock` (`FE pages/TestPage.jsx:205,266`), so one tab is unlikely to trigger it.
 - Smallest fix: `@Version` on `Attempt` or a pessimistic lock on the status change.
+- Closure (P7.3, 2026-11-29): Closed. CI before the fix (PR #29): `Tests run: 151, Failures: 1`; with two simultaneous submits both reported `justGraded = true` (`expected: <1> but was: <2>`). The first CI run of that commit failed only because Maven Central returned HTTP 429 (infrastructure, not a test result); the job was re-run and gave the red result above. Fix: `AttemptRepository.findByIdForUpdate` (`PESSIMISTIC_WRITE`) is used by `AttemptGradingService.gradeAndPersist`, so a second simultaneous submit waits for the first grading to commit, then sees the attempt already `SUBMITTED` (`justGraded = false`) and skips grading and AI explanations. A row lock was chosen over `@Version` because `@Version` needs a new column on `attempts`, and existing MySQL rows would hold `NULL` under `ddl-auto: update`. Intended behavior change: the second submit waits briefly, then returns the stored result. After the fix CI reported `Tests run: 151, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression test: `attempts/ConcurrentSubmitTest` (1, two real threads, overlap forced with a 500 ms barrier). Limits: run on H2, not on MySQL (`SELECT ... FOR UPDATE` is standard InnoDB behavior but was not run there); the barrier timing could in theory be slow on a very loaded CI. `openapi.yaml` unchanged. Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R11 - Client-side countdown (suspected)
 - Severity: low. Category: risk.

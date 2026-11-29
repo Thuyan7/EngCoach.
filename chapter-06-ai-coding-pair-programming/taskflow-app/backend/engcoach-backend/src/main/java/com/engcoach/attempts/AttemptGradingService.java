@@ -63,7 +63,9 @@ public class AttemptGradingService {
      */
     @Transactional
     public GradingResult gradeAndPersist(Long userId, Long attemptId) {
-        Attempt attempt = attemptRepository.findById(attemptId)
+        // Finding R10: lock the attempt row, so a second simultaneous submit waits here and then sees
+        // the attempt already SUBMITTED (justGraded = false) instead of grading it again.
+        Attempt attempt = attemptRepository.findByIdForUpdate(attemptId)
                 .orElseThrow(AttemptNotFoundException::new);
         if (!attempt.getUserId().equals(userId)) {
             throw new AttemptAccessDeniedException();

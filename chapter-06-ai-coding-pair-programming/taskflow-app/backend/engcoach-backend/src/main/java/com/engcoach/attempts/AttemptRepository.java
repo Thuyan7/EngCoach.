@@ -1,6 +1,10 @@
 package com.engcoach.attempts;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,4 +37,12 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
 
     /** Every attempt of a user, in any status; used for the study streak and daily goal. */
     List<Attempt> findByUserId(Long userId);
+
+    /**
+     * Loads an attempt and locks its row until the transaction ends, so two submits of the same attempt
+     * run one after the other (finding R10). Must be called inside a transaction.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from Attempt a where a.id = :id")
+    Optional<Attempt> findByIdForUpdate(@Param("id") Long id);
 }
