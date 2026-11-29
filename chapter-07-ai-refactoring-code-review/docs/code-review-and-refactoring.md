@@ -26,7 +26,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted, closed in P7.3 | Fixed; see closure note under R6 |
 | R7 | medium | risk | No indexes or foreign keys on core tables | accepted, closed in P7.3 (foreign keys deferred) | Index added; see closure note under R7 |
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
-| R9 | medium | risk | N+1 in streak calculation | accepted | Fix in code |
+| R9 | medium | risk | N+1 in streak calculation | accepted, closed in P7.3 | Fixed; see closure note under R9 |
 | R10 | low | risk | Concurrent submits can grade twice | accepted | Fix in code |
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted | Fix in code |
@@ -132,6 +132,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: medium. Category: risk.
 - Evidence: `(java)streak/StreakService.java:42-43` calls `findByAttemptId` once per attempt.
 - Smallest fix: one query such as `findByAttemptIdIn(ids)`, or a query by `userId`.
+- Closure (P7.3, 2026-11-29): Closed. CI before the fix (PR #28): `Tests run: 150, Failures: 1`; `GET /streak` ran 2 SQL statements with 1 attempt and 7 with 6 attempts (one extra query per attempt). Fix: `AnswerRepository.findByAttemptIdIn` loads the answers of all the user's attempts in one query, and `StreakService.streakOf` uses it (and skips it when the user has no attempts), so the request runs a fixed two queries. The streak result is unchanged (days with an answer, current and longest streak, `studiedToday`, days of the month; answers without `answeredAt` still fall back to the attempt start). After the fix CI reported `Tests run: 150, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `streak/StreakQueryCountTest` (2, counting statements through Hibernate statistics); the existing `StreakApiTest` was not changed. `openapi.yaml` unchanged. Out of scope, not fixed: `AttemptStatsService.java:86` calls `findByAttemptId` inside a loop over attempts and may have the same N+1 pattern (not measured); it could become a new finding. Not measured on large data. Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R10 - Concurrent submits
 - Severity: low. Category: risk.
