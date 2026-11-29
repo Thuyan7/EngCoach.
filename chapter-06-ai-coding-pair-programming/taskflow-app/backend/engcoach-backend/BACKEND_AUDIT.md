@@ -40,7 +40,7 @@ Audit baseline: `main` at commit `0d67a58273384e0c9b8e364efed93c34f8cd4018` (202
 - `DELETE /attempts/{id}` — delete the caller's attempt and its answers.
 - `POST /attempts/{id}/answers/{questionId}/retry-explanation` — retry an unavailable AI explanation for a wrong answer.
 
-`GET /attempts/{id}/result` appears in the OpenAPI document as a placeholder; there is no corresponding controller method. The submit response already returns the result payload.
+`GET /attempts/{id}/result` is implemented (finding D3): a read-only endpoint returning the stored result in the same shape as the submit response. The Result screen uses it when it is opened without navigation state.
 
 ## 3. End-to-end flow review
 

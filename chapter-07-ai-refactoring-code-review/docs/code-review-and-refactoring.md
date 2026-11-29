@@ -30,7 +30,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R10 | low | risk | Concurrent submits can grade twice | accepted, closed in P7.3 | Fixed; see closure note under R10 |
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted, closed in P7.3 | Fixed; see closure note under D2 |
-| D3 | low | defect | ResultPage uses POST submit to read a result | accepted | Fix in code |
+| D3 | low | defect | ResultPage uses POST submit to read a result | accepted, closed in P7.3 | Fixed; see closure note under D3 |
 | L1 | medium | limitation | Password reset token written to the log | accepted | Restrict to dev profile; real email delivery stays out of scope |
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted | Documentation update, no code change |
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted | Document the limitation; no code change |
@@ -64,6 +64,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: defect.
 - Evidence: `FE pages/ResultPage.jsx:42` calls `submitAttempt` (POST) when `location.state.result` is absent (page refresh, opened from history). The server is idempotent (`AttemptGradingService.java:72-74`), so the result is correct, but a write operation is used to read.
 - Smallest fix: build the result from `getAttempt` data or a GET result endpoint. No visible behaviour change.
+- Closure (P7.3, 2026-11-29): Closed. Correction to the proposed fix: `GET /attempts/{id}` has no score, `isCorrect` or explanations, so the result could not be built from it; the finding's other option was used, a read-only result endpoint. `openapi.yaml` already named `GET /attempts/{id}/result` as a placeholder for exactly this need, so that endpoint was implemented. The page already checked `status === "SUBMITTED"` before reading, so "never grades an unsubmitted attempt" was already true. Before the fix: backend CI (PR #31) `Tests run: 158, Failures: 4` (the four new endpoint tests got 404, no route); frontend run locally `2 failed, 14 passed` in `ResultPage.test.jsx`, and frontend CI was red. Fix: `GET /attempts/{id}/result` (`AttemptsService.getResult`) returns the stored result in the same shape as the submit response; it never grades and never calls the AI; 404 unknown, 403 another user's attempt, 409 `.../attempt-not-submitted` (new `AttemptNotSubmittedException`) when not submitted. `ResultPage` reads it with `getAttemptResult` instead of `POST /submit` when opened without navigation state; arriving from the test screen still uses the submit response passed in navigation state. `openapi.yaml` and one line of `BACKEND_AUDIT.md` updated together with the code. Two existing `ResultPage.test.jsx` tests that asserted the old POST-on-revisit behavior were changed to the new endpoint, with an added assertion that submit is never called; their rendering assertions were kept and no test was deleted. After the fix: backend CI `Tests run: 158, Failures: 0, Errors: 0`, BUILD SUCCESS; frontend run locally `20 files, 190 tests passed`; frontend CI success. Regression tests: `attempts/AttemptResultEndpointTest` (4). Not checked in a real browser. Backend verification was done through CI because Maven cannot run offline in this environment.
+
 
 ### Risks
 

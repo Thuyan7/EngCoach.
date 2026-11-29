@@ -325,18 +325,18 @@ paths:
     get:
       summary: Get the graded result and per-question explanations
       description: >
-        Not built as of S8b — POST /attempts/{id}/submit's own response
-        already returns score and per-answer explanations (see above),
-        which is what S9's Result screen consumes (it depends on S8a +
-        S8b only, no separate "result" slice). A dedicated read-only
-        result endpoint remains a placeholder for a later slice if a real
-        need for one (e.g. revisiting a result without resubmitting)
-        shows up.
+        Read-only. Returns the stored result of a SUBMITTED attempt in the same
+        shape as the POST /attempts/{id}/submit response, so a result can be
+        revisited without submitting again. It never grades and never calls the
+        AI; explanations that are unavailable are flagged (UNAVAILABLE), not omitted.
       security: [ { bearerAuth: [] } ]
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200": { description: Score plus explanations; unavailable explanations flagged, not omitted }
+        "403": { description: Attempt belongs to another user (RFC 9457 problem) }
+        "404": { description: Attempt does not exist (RFC 9457 problem) }
+        "409": { description: Attempt not yet submitted (RFC 9457 problem) }
 
 components:
   securitySchemes:

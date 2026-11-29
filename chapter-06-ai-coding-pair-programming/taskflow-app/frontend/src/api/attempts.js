@@ -33,6 +33,10 @@ export function submitAttempt(token, attemptId) {
   return request(`/attempts/${attemptId}/submit`, { method: "POST", token });
 }
 
+export function getAttemptResult(token, attemptId) {
+  return request(`/attempts/${attemptId}/result`, { token });
+}
+
 export function retryExplanation(token, attemptId, questionId) {
   return request(`/attempts/${attemptId}/answers/${questionId}/retry-explanation`, { method: "POST", token });
 }

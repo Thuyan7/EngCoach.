@@ -13,6 +13,7 @@ import com.engcoach.attempts.dto.SubmitAttemptResponse;
 import com.engcoach.common.AnswerNotFoundException;
 import com.engcoach.common.AttemptAccessDeniedException;
 import com.engcoach.common.AttemptNotFoundException;
+import com.engcoach.common.AttemptNotSubmittedException;
 import com.engcoach.common.AttemptNotInProgressException;
 import com.engcoach.common.AttemptTimeExpiredException;
 import com.engcoach.common.InvalidAnswerException;
@@ -385,6 +386,24 @@ public class AttemptsService {
         }
         long elapsedSeconds = Duration.between(attempt.getStartedAt(), Instant.now()).getSeconds();
         return Math.max(0L, timeLimitSeconds - elapsedSeconds);
+    }
+
+    /**
+     * {@code GET /attempts/{id}/result} (finding D3): the stored graded result of a SUBMITTED attempt, in
+     * the same shape as the submit response. Read-only: it never grades and never calls the AI, so it can
+     * be used to revisit a result. 404 unknown, 403 another user's, 409 not submitted yet.
+     */
+    @Transactional(readOnly = true)
+    public SubmitAttemptResponse getResult(Long userId, Long attemptId) {
+        Attempt attempt = attemptRepository.findById(attemptId)
+                .orElseThrow(AttemptNotFoundException::new);
+        if (!attempt.getUserId().equals(userId)) {
+            throw new AttemptAccessDeniedException();
+        }
+        if (!Attempt.STATUS_SUBMITTED.equals(attempt.getStatus())) {
+            throw new AttemptNotSubmittedException();
+        }
+        return SubmitAttemptResponse.from(attempt, answerRepository.findByAttemptId(attemptId));
     }
 
     /**
