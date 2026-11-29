@@ -45,6 +45,9 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final SecureRandom secureRandom = new SecureRandom();
+    // L4: hash compared against when the email is unknown, so that path costs
+    // the same as a wrong password. It matches no real password.
+    private final String dummyPasswordHash;
 
     public AuthService(UserRepository userRepository,
                         PasswordEncoder passwordEncoder,
@@ -54,6 +57,7 @@ public class AuthService {
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.dummyPasswordHash = passwordEncoder.encode("l4-dummy-password-never-matches");
     }
 
     @Transactional
@@ -86,8 +90,13 @@ public class AuthService {
             throw new InvalidCredentialsException();
         }
 
-        User user = userRepository.findByEmailIgnoreCase(request.email())
-                .orElseThrow(InvalidCredentialsException::new);
+        Optional<User> found = userRepository.findByEmailIgnoreCase(request.email());
+        if (found.isEmpty()) {
+            // L4: do the same hash work as for a wrong password.
+            passwordEncoder.matches(request.password(), dummyPasswordHash);
+            throw new InvalidCredentialsException();
+        }
+        User user = found.get();
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new InvalidCredentialsException();
