@@ -24,7 +24,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R4 | medium | risk | No generic or DataIntegrityViolation handler | accepted, closed in P7.3 | Fixed; see closure note under R4 |
 | R5 | medium | risk | Register race on duplicate email | accepted, closed in P7.3 | Fixed; see closure note under R5 |
 | R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted, closed in P7.3 | Fixed; see closure note under R6 |
-| R7 | medium | risk | No indexes or foreign keys on core tables | accepted | Indexes in code; foreign keys only if they stay minimal |
+| R7 | medium | risk | No indexes or foreign keys on core tables | accepted, closed in P7.3 (foreign keys deferred) | Index added; see closure note under R7 |
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
 | R9 | medium | risk | N+1 in streak calculation | accepted | Fix in code |
 | R10 | low | risk | Concurrent submits can grade twice | accepted | Fix in code |
@@ -119,6 +119,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Evidence: `Attempt.java` and `Answer.java` use plain `Long` ids with no `@Index` and no JPA relations, while `chapter-05.../design/data-model.mmd` draws foreign keys. Frequent queries: `findByUserId`, `findByAttemptId`.
 - Impact: full table scans as data grows; no referential integrity in the database. `ddl-auto: update` (approved for the MVP) does not add them.
 - Smallest fix: `@Table(indexes = ...)` for `attempts(user_id)` and `answers(attempt_id)`. Foreign keys are optional and only if they stay minimal.
+- Closure (P7.3, 2026-11-29): Closed for the indexes; foreign keys are deferred (optional in the finding, and they could complicate delete and seed ordering). CI before the fix (PR #27): `Tests run: 148, Failures: 1`; the schema had only the primary key on `attempts` (`found [[id]]`). Fix: `idx_attempts_user_status` on `attempts(user_id, status)`; every `AttemptRepository` query starts with `user_id` and history and resume also filter by `status`, so one composite index serves them (a deliberate widening of the proposed `attempts(user_id)`). No extra index on `answers`: all `AnswerRepository` queries start with `attempt_id`, and the unique `(attempt_id, question_id)` index added for R6 already serves them; a separate index would be redundant. Behavior is unchanged. After the fix CI reported `Tests run: 148, Failures: 0, Errors: 0`, BUILD SUCCESS, frontend success. Regression tests: `attempts/AttemptIndexesTest` (2; the `answers` test passed before and after, as an invariant). No performance measurement was made. With `ddl-auto: update` an existing MySQL database gets the new index at the next startup. `openapi.yaml` unchanged. Verification was done through CI because Maven cannot run offline in this environment.
+
 
 #### R8 - MOCK_TEST uses the whole question bank
 - Severity: medium. Category: risk (suspected spec mismatch).
