@@ -33,7 +33,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted, closed in P7.3 | Fixed; see closure note under D3 |
 | L1 | medium | limitation | Password reset token written to the log | accepted, closed in P7.3 | Fixed: token logged only when the dev profile enables it |
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted, closed in P7.3 | Fixed: openapi.yaml updated to match the code, guarded by a contract test |
-| L3 | low | limitation | JWT in localStorage, no refresh token | accepted | Document the limitation; no code change |
+| L3 | low | limitation | JWT in localStorage, no refresh token | accepted, closed in P7.3 | Documented in the README; no code change |
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
 | Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted | Owner to confirm in P7.3 whether to keep or remove the scheduling fields |
 | P1 | low | preference | String-typed attempt type and status | accepted | Non-blocking; do last |
@@ -173,6 +173,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: limitation.
 - Evidence: `FE auth/AuthContext.jsx:27`; TTL 3 hours, no refresh (`BE auth/JwtService.java`). Exposed if an XSS bug exists; the user is signed out mid-test after expiry (answers are saved continuously, so no data is lost).
 - Smallest fix: document the limitation; no code change.
+- Closure (P7.3, 2026-11-30): documentation only. The README has a new section "Known limitation: sign-in session": 3-hour access token without a refresh token, the token kept in `localStorage` (exposed if an XSS bug is ever added; the frontend has no `dangerouslySetInnerHTML`), and the sign-out on expiry. Correction to the finding: answers already saved are kept, but an answer being saved at the exact moment of expiry is lost (the frontend signs out on 401 while saving), and a 2-hour mock test started late in a session can be cut by the sign-out. No code change and no test; the facts were checked against `JwtService`, `AuthContext.jsx` and `TestPage.jsx`. CI does not run for README-only changes (path filter). Not done: a refresh token or an HttpOnly cookie, which needs a decision on session length and storage.
 
 #### L4 - Login timing difference
 - Severity: low. Category: limitation.
