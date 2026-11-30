@@ -126,6 +126,20 @@ in each section (Listening is Parts 1 to 4, Reading is Parts 5 to 7), from 5 to 
 A total score is shown only when the attempt covers both sections.
 It is a rough guide, and a real exam score may differ.
 
+## About the flashcard order
+
+The product requirements list adaptive learning as out of scope (`chapter-03.../product-requirements.md`).
+Vocabulary and flashcards were added later by the owner's decision, and the owner decided to keep one small piece of
+scheduling in them (finding Q1):
+
+- Each saved word has a Leitner box from 1 to 5 and a `nextReviewAt` time. Remembering a card moves it up one box and
+  waits 2, 4, 7 or 14 days; forgetting it sends it back to box 1 and it returns after 10 minutes.
+- The schedule only decides the order of a flashcard deck: the words that waited longest since their review come first.
+  It never hides a card, and every word can be studied at any time. A deck holds 20 cards by default and at most 50,
+  so later cards appear in later decks.
+- The schedule does not choose what to learn, does not change the questions of a Test and is not shown on screen. It is
+  a deliberate, limited exception to the requirements, not an adaptive learning path.
+
 ## Known limitation: sign-in session
 
 The app keeps one access token and no refresh token (ADR-003).
