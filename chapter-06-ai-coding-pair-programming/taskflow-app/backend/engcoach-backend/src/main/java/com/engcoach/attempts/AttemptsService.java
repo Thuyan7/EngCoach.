@@ -159,14 +159,16 @@ public class AttemptsService {
         existing = resumable(userId, existing);
         if (existing != null) return AttemptResponse.from(existing);
 
+        Long mockTestId = null;
         if ("PART_PRACTICE".equals(type)) {
             if (!questionRepository.existsByPart(part)) throw new PartHasNoQuestionsException(part);
-        } else if (questionRepository.count() == 0) {
-            throw new PartHasNoQuestionsException();
+        } else {
+            mockTestId = fixedMockTestId();
         }
 
         Integer timeLimitSeconds = "MOCK_TEST".equals(type) ? MOCK_TEST_TIME_LIMIT_SECONDS : null;
-        Attempt attempt = new Attempt(userId, type, part, Attempt.STATUS_IN_PROGRESS, Instant.now(), timeLimitSeconds);
+        Attempt attempt = new Attempt(userId, type, part, Attempt.STATUS_IN_PROGRESS, Instant.now(), timeLimitSeconds,
+                mockTestId, null);
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
 
@@ -220,6 +222,19 @@ public class AttemptsService {
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
 
+    /**
+     * Finding R8: a MOCK_TEST runs on one fixed Test, the published Test with the smallest id, instead of the
+     * whole question bank. No published Test, or one without questions, means there is nothing to start (422).
+     */
+    private Long fixedMockTestId() {
+        ToeicTest test = toeicTestRepository.findFirstByPublishedTrueOrderByIdAsc()
+                .orElseThrow(PartHasNoQuestionsException::new);
+        if (testQuestionRepository.findByTestIdOrderBySortOrderAsc(test.getId()).isEmpty()) {
+            throw new PartHasNoQuestionsException();
+        }
+        return test.getId();
+    }
+
     // Not @Transactional on purpose (finding R6): if two saves race, the loser's insert violates the
     // unique (attempt, question) constraint. Each repository call here is its own short transaction,
     // so that failure can be caught below and turned into an update of the winner's row.
@@ -240,7 +255,11 @@ public class AttemptsService {
 
         Question question = questionRepository.findById(questionId)
                 .orElseThrow(InvalidAnswerException::new);
-        boolean belongsToAttempt = "MOCK_TEST".equals(attempt.getType())
+        // Finding R8: a MOCK_TEST attempt with a Test accepts only that Test's questions. An attempt started
+        // before R8 has no Test and keeps the old whole-bank behavior.
+        boolean belongsToAttempt = ("MOCK_TEST".equals(attempt.getType())
+                    && (attempt.getTestId() == null
+                        || testQuestionRepository.existsByTestIdAndQuestionId(attempt.getTestId(), questionId)))
                 || ("PART_PRACTICE".equals(attempt.getType())
                     && attempt.getPart() != null && attempt.getPart().equals(question.getPart())
                     && questionRepository.findPracticeSetByPart(attempt.getPart()).stream()
@@ -289,6 +308,17 @@ public class AttemptsService {
             Long groupId = groupIdByQuestion.get(question.getId());
             return QuestionView.from(question, groupId == null ? null : groups.get(groupId), revealAnswers);
         }).toList();
+    }
+
+    /** A TEST, or a MOCK_TEST started since R8, takes its questions from a Test. */
+    private boolean isTestBased(Attempt attempt) {
+        return attempt.getTestId() != null
+                && ("TEST".equals(attempt.getType()) || "MOCK_TEST".equals(attempt.getType()));
+    }
+
+    /** A MOCK_TEST covers every Part of its Test; a TEST covers only the Parts the learner selected. */
+    private boolean inSelectedParts(Attempt attempt, String part) {
+        return "MOCK_TEST".equals(attempt.getType()) || selectedParts(attempt).contains(part);
     }
 
     private List<String> selectedParts(Attempt attempt) {
@@ -341,14 +371,14 @@ public class AttemptsService {
         // has a real assigned question set too — approved S11 decision #1).
         boolean revealAnswers = Attempt.STATUS_SUBMITTED.equals(attempt.getStatus());
         List<QuestionView> questions;
-        if ("TEST".equals(attempt.getType()) && attempt.getTestId() != null) {
+        if (isTestBased(attempt)) {
             List<TestQuestion> links = testQuestionRepository.findByTestIdOrderBySortOrderAsc(attempt.getTestId());
             Map<Long, Question> byId = new HashMap<>();
             questionRepository.findAllById(links.stream().map(TestQuestion::getQuestionId).toList())
                     .forEach(question -> byId.put(question.getId(), question));
             List<TestQuestion> selectedLinks = links.stream().filter(link -> {
                 Question question = byId.get(link.getQuestionId());
-                return question != null && selectedParts(attempt).contains(question.getPart());
+                return question != null && inSelectedParts(attempt, question.getPart());
             }).toList();
             Map<Long, QuestionGroup> groups = new HashMap<>();
             questionGroupRepository.findAllById(selectedLinks.stream().map(TestQuestion::getGroupId)

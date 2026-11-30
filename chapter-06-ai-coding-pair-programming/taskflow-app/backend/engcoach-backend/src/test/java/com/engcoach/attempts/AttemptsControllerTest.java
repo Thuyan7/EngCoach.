@@ -2,6 +2,13 @@ package com.engcoach.attempts;
 
 import com.engcoach.parts.Question;
 import com.engcoach.parts.QuestionRepository;
+import com.engcoach.tests.QuestionGroupRepository;
+import com.engcoach.tests.TestPart;
+import com.engcoach.tests.TestPartRepository;
+import com.engcoach.tests.TestQuestion;
+import com.engcoach.tests.TestQuestionRepository;
+import com.engcoach.tests.ToeicTest;
+import com.engcoach.tests.ToeicTestRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -75,11 +82,30 @@ class AttemptsControllerTest {
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
+    @Autowired private ToeicTestRepository toeicTestRepository;
+    @Autowired private TestPartRepository testPartRepository;
+    @Autowired private TestQuestionRepository testQuestionRepository;
+    @Autowired private QuestionGroupRepository questionGroupRepository;
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @BeforeEach
     void clearQuestions() {
+        testQuestionRepository.deleteAll();
+        testPartRepository.deleteAll();
+        toeicTestRepository.deleteAll();
+        questionGroupRepository.deleteAll();
         questionRepository.deleteAll();
+    }
+
+    // R8: MOCK_TEST runs on one published Test, so these tests publish a Test holding every question seeded so far.
+    private void publishMockTestWithAllQuestions() {
+        ToeicTest test = toeicTestRepository.save(new ToeicTest("Mock Test", "Fixture", true));
+        testPartRepository.save(new TestPart(test.getId(), "Part 5", 1, 7200, 5));
+        int order = 1;
+        for (Question question : questionRepository.findAllByOrderByIdAsc()) {
+            testQuestionRepository.save(new TestQuestion(test.getId(), question.getId(), null, order++));
+        }
     }
 
     private String registerAndGetToken(String email) throws Exception {
@@ -108,6 +134,7 @@ class AttemptsControllerTest {
     void startingAgainAfterTheTimeRanOut_gradesTheOldAttemptAndOpensAFreshOne() throws Exception {
         String token = registerAndGetToken("restart-after-timeout@example.com");
         seedQuestion("Part 2");
+        publishMockTestWithAllQuestions();
         long oldId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
         expireAttempt(oldId);
 
@@ -124,6 +151,7 @@ class AttemptsControllerTest {
     void startingAgainBeforeTheTimeRunsOut_resumesTheSameAttempt() throws Exception {
         String token = registerAndGetToken("resume-in-time@example.com");
         seedQuestion("Part 2");
+        publishMockTestWithAllQuestions();
         long firstId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
 
         org.junit.jupiter.api.Assertions.assertEquals(firstId, startAttemptAndGetId(token, Map.of("type", "MOCK_TEST")));
@@ -133,6 +161,7 @@ class AttemptsControllerTest {
     void saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist() throws Exception {
         String token = registerAndGetToken("timeout-no-answer@example.com");
         Long questionId = seedQuestion("Part 2");
+        publishMockTestWithAllQuestions();
         long attemptId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
         expireAttempt(attemptId);
 
@@ -151,6 +180,7 @@ class AttemptsControllerTest {
     void saveAnswer_afterMockTestExpires_cannotOverwritePreviouslySavedAnswer() throws Exception {
         String token = registerAndGetToken("timeout-overwrite@example.com");
         Long questionId = seedQuestion("Part 2");
+        publishMockTestWithAllQuestions();
         long attemptId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
 
         mockMvc.perform(put("/attempts/" + attemptId + "/answers/" + questionId)
@@ -911,6 +941,7 @@ class AttemptsControllerTest {
         String token = registerAndGetToken("s11-mock-questions@example.com");
         Long first = seedQuestion("Part 5");
         Long second = seedQuestion("Part 6");
+        publishMockTestWithAllQuestions();
         long attemptId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
 
         mockMvc.perform(get("/attempts/" + attemptId).header("Authorization", "Bearer " + token))
@@ -937,6 +968,7 @@ class AttemptsControllerTest {
     void startAttempt_mockTestWithQuestions_createsInProgressAttemptWithTimeLimit() throws Exception {
         String token = registerAndGetToken("s11-start@example.com");
         seedQuestion("Part 5");
+        publishMockTestWithAllQuestions();
         String body = objectMapper.writeValueAsString(Map.of("type", "MOCK_TEST"));
 
         mockMvc.perform(post("/attempts").header("Authorization", "Bearer " + token)
@@ -951,6 +983,7 @@ class AttemptsControllerTest {
     void getAttempt_onMockTest_returnsNonNullServerComputedRemainingSeconds() throws Exception {
         String token = registerAndGetToken("s11-remaining@example.com");
         seedQuestion("Part 5");
+        publishMockTestWithAllQuestions();
         long attemptId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
 
         // Approved decision #4: a fixed 7200-second (2-hour) limit, just
@@ -967,6 +1000,7 @@ class AttemptsControllerTest {
     void startAttempt_mockTestCalledTwice_resumesSameAttempt() throws Exception {
         String token = registerAndGetToken("s11-resume@example.com");
         seedQuestion("Part 5");
+        publishMockTestWithAllQuestions();
         String body = objectMapper.writeValueAsString(Map.of("type", "MOCK_TEST"));
 
         String firstResponse = mockMvc.perform(post("/attempts").header("Authorization", "Bearer " + token)
@@ -986,6 +1020,7 @@ class AttemptsControllerTest {
         String token = registerAndGetToken("s11-submit@example.com");
         Long correctQuestionId = seedQuestion("Part 5"); // correctOption = "A"
         seedQuestion("Part 6"); // left unanswered — must still count toward totalQuestions
+        publishMockTestWithAllQuestions();
         long attemptId = startAttemptAndGetId(token, Map.of("type", "MOCK_TEST"));
 
         mockMvc.perform(put("/attempts/" + attemptId + "/answers/" + correctQuestionId)

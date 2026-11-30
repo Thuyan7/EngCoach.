@@ -144,13 +144,15 @@ public class AttemptGradingService {
         if ("PART_PRACTICE".equals(attempt.getType())) {
             return questionRepository.findPracticeSetByPart(attempt.getPart());
         }
-        if ("TEST".equals(attempt.getType()) && attempt.getTestId() != null) {
+        // Finding R8: a MOCK_TEST with a Test covers every question of that Test (all Parts).
+        if (("TEST".equals(attempt.getType()) || "MOCK_TEST".equals(attempt.getType())) && attempt.getTestId() != null) {
+            boolean allParts = "MOCK_TEST".equals(attempt.getType());
             List<Long> ids = testQuestionRepository.findByTestIdOrderBySortOrderAsc(attempt.getTestId()).stream()
                     .map(TestQuestion::getQuestionId).toList();
             List<String> selected = attempt.getSelectedParts() == null ? List.of()
                     : List.of(attempt.getSelectedParts().split(","));
             return questionRepository.findAllById(ids).stream()
-                    .filter(question -> selected.contains(question.getPart())).toList();
+                    .filter(question -> allParts || selected.contains(question.getPart())).toList();
         }
         if ("MISTAKE_PRACTICE".equals(attempt.getType())) {
             List<Long> ids = parseQuestionIds(attempt);
