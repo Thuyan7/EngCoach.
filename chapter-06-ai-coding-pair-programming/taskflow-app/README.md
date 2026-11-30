@@ -126,6 +126,20 @@ in each section (Listening is Parts 1 to 4, Reading is Parts 5 to 7), from 5 to 
 A total score is shown only when the attempt covers both sections.
 It is a rough guide, and a real exam score may differ.
 
+## Known limitation: sign-in session
+
+The app keeps one access token and no refresh token (ADR-003).
+
+- The token is valid for 3 hours from the moment of login, and the frontend stores it in `localStorage` so that a
+  page refresh keeps the session. Any script running on the page can read `localStorage`, so if a cross-site
+  scripting (XSS) bug were ever added, the token could be stolen. The frontend does not currently render user HTML.
+- When the token expires, the next request returns 401 and the learner is signed out and must log in again. A
+  2-hour mock test started late in a session can therefore end with a sign-out before the test is over. Answers
+  that were already saved stay on the server, so signing in again and reopening the attempt restores them. An
+  answer being saved at the exact moment of expiry is not saved.
+- Changing this (a refresh token, or a cookie that scripts cannot read) needs a decision on how long a session
+  should last and how it is stored. It is not part of the current scope.
+
 ## Generating Tests and audio
 
 See `tools/question-generator/README.md` for how to generate Tests, audio and images, and how to load them into the app.
