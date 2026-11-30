@@ -6,6 +6,9 @@ spring:
     password: ${DB_PASSWORD:1234}
 
 engcoach:
+  auth:
+    # L1: the dev profile prints the raw password reset token to the log, because no email provider exists yet.
+    log-reset-token: true
   jwt:
     secret: ${JWT_SECRET:dev-only-secret-change-me-before-any-real-deploy-32chars}
   question-bank:
