@@ -31,7 +31,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted, closed in P7.3 | Fixed: automatic submit at time zero retries 5 times |
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted, closed in P7.3 | Fixed; see closure note under D2 |
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted, closed in P7.3 | Fixed; see closure note under D3 |
-| L1 | medium | limitation | Password reset token written to the log | accepted | Restrict to dev profile; real email delivery stays out of scope |
+| L1 | medium | limitation | Password reset token written to the log | accepted, closed in P7.3 | Fixed: token logged only when the dev profile enables it |
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted | Documentation update, no code change |
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted | Document the limitation; no code change |
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
@@ -160,6 +160,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: medium. Category: limitation.
 - Evidence: `(java)auth/AuthService.java:122-125` logs the raw token at INFO. The code marks it "DEV-ONLY STAND-IN"; no email provider is approved (`SLICE-S4-NOTES.md`).
 - Smallest fix: log only in the dev profile. Real email delivery remains out of scope.
+- Closure (P7.3, 2026-11-30): `AuthService` now logs the raw reset token only when `engcoach.auth.log-reset-token` is true; the default is false and `application-dev.yml` sets it to true, so only the dev profile logs it. The token is still created and stored as a hash and the response is unchanged. Regression tests: `ResetTokenLogTest` (2 red on CI before the fix, 169 backend tests green after). `AuthPasswordResetTest` only gained the property in its `@SpringBootTest` annotation because it reads the token from the log. README updated. Consequence: outside the dev profile password reset cannot be completed until real email delivery exists (out of scope). Limit: not run with a real dev profile start; the log user id is unchanged.
 
 #### L2 - openapi.yaml does not match the code
 - Severity: medium. Category: limitation.
