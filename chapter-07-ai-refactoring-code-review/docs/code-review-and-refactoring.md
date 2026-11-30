@@ -35,7 +35,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | L2 | medium | limitation | openapi.yaml does not match the code | accepted, closed in P7.3 | Fixed: openapi.yaml updated to match the code, guarded by a contract test |
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted, closed in P7.3 | Documented in the README; no code change |
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
-| Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted | Owner to confirm in P7.3 whether to keep or remove the scheduling fields |
+| Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted, closed in P7.3 | Owner decision: keep; documented in the README |
 | P1 | low | preference | String-typed attempt type and status | accepted | Non-blocking; do last |
 | P2 | low | preference | Mock data code no longer used by the frontend (suspected) | accepted | Verify it is unused, then remove |
 
@@ -185,6 +185,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: limitation (owner decision).
 - Evidence: `(java)vocab/VocabWord.java` has `box` and `nextReviewAt` (Leitner schedule). The PRD excludes adaptive learning. Vocabulary and flashcards were added later by the owner's decision, but automatic scheduling could be read as adaptive. No conclusion is drawn here.
 - Smallest fix: none if the owner confirms the scheduling stays. The owner decides in P7.3 whether to keep or remove it.
+- Closure (P7.3, 2026-11-30): owner decision, keep the Leitner `box` / `nextReviewAt` scheduling. No code change. Facts checked first: `ReviewSchedule` only orders a flashcard deck (words that waited longest since their review come first); it hides no card, every word can be studied at any time, a deck holds 20 cards by default and at most 50, and the frontend never shows `box` or `nextReviewAt`. The README section "About the flashcard order" records it as a deliberate, limited exception to the requirements, which list adaptive learning as out of scope. Not checked: whether the UI lets the learner choose the deck size. CI does not run for README-only changes.
 
 ### Preferences (never blocking)
 
