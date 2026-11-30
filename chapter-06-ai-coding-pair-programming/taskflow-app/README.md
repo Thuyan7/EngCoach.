@@ -68,6 +68,10 @@ Requirements: JDK 21, Maven, Node.js 20, a running MySQL server.
 With the `dev` profile, the first start imports the generated Tests if they are available
 (see the `ENGCOACH_IMPORT_GENERATED_TESTS` variable).
 
+No email provider exists yet, so with the `dev` profile the password reset token is printed in the backend
+log (`reset token = ...`). Other profiles never log it, which means password reset cannot be completed there
+until real email delivery is added.
+
 ## Backend environment variables
 
 | Variable | Default | Meaning |

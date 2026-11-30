@@ -45,6 +45,8 @@ public class AuthService {
     private final JwtService jwtService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final SecureRandom secureRandom = new SecureRandom();
+    // L1: only the dev profile turns this on (application-dev.yml); elsewhere the raw token is never logged.
+    private final boolean logResetToken;
     // L4: hash compared against when the email is unknown, so that path costs
     // the same as a wrong password. It matches no real password.
     private final String dummyPasswordHash;
@@ -52,11 +54,14 @@ public class AuthService {
     public AuthService(UserRepository userRepository,
                         PasswordEncoder passwordEncoder,
                         JwtService jwtService,
-                        PasswordResetTokenRepository passwordResetTokenRepository) {
+                        PasswordResetTokenRepository passwordResetTokenRepository,
+                        @org.springframework.beans.factory.annotation.Value("${engcoach.auth.log-reset-token:false}")
+                        boolean logResetToken) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.logResetToken = logResetToken;
         this.dummyPasswordHash = passwordEncoder.encode("l4-dummy-password-never-matches");
     }
 
@@ -133,8 +138,11 @@ public class AuthService {
         // the raw token is a deliberate, clearly-flagged stand-in, not a
         // silent decision to skip delivery. Only the token's hash is ever
         // persisted (see PasswordResetToken) — this log line is the one
-        // place the raw value is exposed at all, and only to whoever can
-        // read the application log in this dev/local setup.
+        // place the raw value is exposed at all, and since L1 only when
+        // engcoach.auth.log-reset-token is true (the dev profile).
+        if (!logResetToken) {
+            return;
+        }
         log.info("Password reset requested for user id {}. DEV-ONLY STAND-IN "
                         + "(no email provider approved yet, see SLICE-S4-NOTES.md): "
                         + "reset token = {}",
