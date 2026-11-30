@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * these tests only ever see the raw value via the log, same as a real
  * caller would via a real email — they never read the hash column.
  */
-@SpringBootTest
+@SpringBootTest(properties = "engcoach.auth.log-reset-token=true")
 @AutoConfigureMockMvc
 @ExtendWith(OutputCaptureExtension.class)
 class AuthPasswordResetTest {
