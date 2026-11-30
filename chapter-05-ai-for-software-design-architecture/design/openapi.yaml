@@ -6,7 +6,8 @@ info:
     API for EngCoach, a TOEIC Reading & Listening practice platform.
     All endpoints except auth require a Bearer JWT.
 servers:
-  - url: /api
+  # The backend serves its routes at the root (no /api prefix); the Vite dev server proxies them.
+  - url: /
 
 paths:
   /auth/register:
@@ -94,8 +95,15 @@ paths:
 
   /attempts:
     post:
-      summary: Start a Part practice or mock test attempt
+      summary: Start an attempt (Part practice, mock test, selected Test, or mistake practice)
       description: >
+        Types: PART_PRACTICE, MOCK_TEST, TEST (a published Test, only the
+        chosen Parts; send testId and parts) and MISTAKE_PRACTICE (up to 30
+        questions the learner got wrong last time, optionally for one `part`).
+        Any other type is rejected with 422. TEST takes its time limit from the
+        durations of the chosen Parts; an unknown or unpublished testId is 404.
+        For TEST the resume key is (user, testId, parts); for MISTAKE_PRACTICE
+        it is (user, part).
         If an IN_PROGRESS attempt already exists for this user scoped by
         (type, part), that attempt is returned instead of creating a new
         one (resume semantics, S6a). `part` is required for
@@ -115,11 +123,27 @@ paths:
               type: object
               required: [type]
               properties:
-                type: { type: string, enum: [PART_PRACTICE, MOCK_TEST] }
-                part: { type: string, nullable: true }
+                type: { type: string, enum: [PART_PRACTICE, MOCK_TEST, TEST, MISTAKE_PRACTICE] }
+                part: { type: string, nullable: true, description: "Required for PART_PRACTICE; optional filter for MISTAKE_PRACTICE; ignored otherwise" }
+                testId: { type: integer, nullable: true, description: "Required for TEST" }
+                parts: { type: array, items: { type: string }, nullable: true, description: "Required for TEST: the Parts of the Test to take, for example [Part 5, Part 7]" }
       responses:
-        "201": { description: Attempt created (or existing in-progress attempt resumed) }
-        "422": { description: "PART_PRACTICE requested for a Part with no questions available yet, or MOCK_TEST requested with no published Test that has questions (RFC 9457 problem)" }
+        "201":
+          description: Attempt created (or existing in-progress attempt resumed)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer }
+                  type: { type: string, enum: [PART_PRACTICE, MOCK_TEST, TEST, MISTAKE_PRACTICE] }
+                  part: { type: string, nullable: true }
+                  status: { type: string, enum: [IN_PROGRESS] }
+                  startedAt: { type: string, format: date-time }
+                  testId: { type: integer, nullable: true }
+                  selectedParts: { type: array, items: { type: string } }
+        "404": { description: "TEST requested for a Test that does not exist or is not published (RFC 9457 problem)" }
+        "422": { description: "Unsupported type; PART_PRACTICE for a Part with no questions; MOCK_TEST with no published Test that has questions; TEST with missing or invalid testId/parts or no questions in the chosen Parts; MISTAKE_PRACTICE with no mistakes (RFC 9457 problem)" }
     get:
       summary: List the authenticated user's attempt history
       description: >
@@ -140,12 +164,14 @@ paths:
                   type: object
                   properties:
                     id: { type: integer }
-                    type: { type: string, enum: [PART_PRACTICE, MOCK_TEST] }
+                    type: { type: string, enum: [PART_PRACTICE, MOCK_TEST, TEST, MISTAKE_PRACTICE] }
                     part: { type: string, nullable: true }
                     status: { type: string, enum: [SUBMITTED] }
                     score: { type: integer }
                     totalQuestions: { type: integer }
                     startedAt: { type: string, format: date-time }
+                    testId: { type: integer, nullable: true }
+                    selectedParts: { type: array, items: { type: string } }
 
   /attempts/{id}:
     get:
@@ -168,11 +194,13 @@ paths:
                 type: object
                 properties:
                   id: { type: integer }
-                  type: { type: string, enum: [PART_PRACTICE, MOCK_TEST] }
+                  type: { type: string, enum: [PART_PRACTICE, MOCK_TEST, TEST, MISTAKE_PRACTICE] }
                   part: { type: string, nullable: true }
                   status: { type: string }
                   startedAt: { type: string, format: date-time }
                   remainingSeconds: { type: integer, nullable: true }
+                  testId: { type: integer, nullable: true }
+                  selectedParts: { type: array, items: { type: string } }
                   answers:
                     type: array
                     items:
@@ -188,7 +216,10 @@ paths:
                       of the attempt's fixed Test, in the Test's order, with
                       their groups. A MOCK_TEST started before R8 has no
                       Test and still returns the whole bank, ordered by id.
-                      Never includes the correct option.
+                      For TEST: the questions of the chosen Parts, in the
+                      Test's order. For MISTAKE_PRACTICE: the stored mistake
+                      questions. The correct option (correctOption) is
+                      included only once the attempt is SUBMITTED.
                     type: array
                     items:
                       type: object
@@ -209,6 +240,10 @@ paths:
                           description: Listening script for browser speech synthesis.
                           type: string
                           nullable: true
+                        groupId: { type: integer, nullable: true, description: "Shared group (conversation, talk, passage) the question belongs to" }
+                        groupType: { type: string, nullable: true }
+                        groupContent: { type: string, nullable: true }
+                        correctOption: { type: string, description: "Present only after the attempt is SUBMITTED" }
         "403": { description: Attempt belongs to another user (RFC 9457 problem) }
         "404": { description: Attempt does not exist (RFC 9457 problem) }
     delete:
@@ -245,7 +280,8 @@ paths:
         "200": { description: Answer saved (re-answering the same question overwrites the prior value) }
         "403": { description: Attempt belongs to another user (RFC 9457 problem) }
         "404": { description: Attempt does not exist (RFC 9457 problem) }
-        "409": { description: Mock-test time limit has expired; no further answers can be saved (RFC 9457 problem) }
+        "409": { description: "Time limit has expired, or the attempt is no longer IN_PROGRESS; no further answers can be saved (RFC 9457 problem)" }
+        "422": { description: Question is not part of this attempt, or chosenOption is not one of its options (RFC 9457 problem) }
 
   /attempts/{id}/submit:
     post:
@@ -340,9 +376,341 @@ paths:
         "404": { description: Attempt does not exist (RFC 9457 problem) }
         "409": { description: Attempt not yet submitted (RFC 9457 problem) }
 
+  /attempts/{id}/score:
+    get:
+      summary: Per-Part score and estimated TOEIC score of an attempt
+      description: >
+        For a SUBMITTED attempt: correct/total per Part and an estimated
+        listening, reading and total TOEIC score (a field is null when it
+        cannot be estimated). For an attempt that is not submitted yet it
+        returns an empty parts list and an all-null estimate.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Part scores and estimate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  parts: { type: array, items: { $ref: "#/components/schemas/PartScore" } }
+                  estimate: { $ref: "#/components/schemas/ScoreEstimate" }
+        "403": { description: Attempt belongs to another user (RFC 9457 problem) }
+        "404": { description: Attempt does not exist (RFC 9457 problem) }
+
+  /attempts/part-stats:
+    get:
+      summary: Accuracy by Part across all submitted attempts
+      security: [ { bearerAuth: [] } ]
+      responses:
+        "200":
+          description: Part statistics of the caller
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attemptsCounted: { type: integer }
+                  parts: { type: array, items: { $ref: "#/components/schemas/PartScore" } }
+                  weakestPart: { type: string, nullable: true }
+                  latestEstimate: { $ref: "#/components/schemas/ScoreEstimate" }
+
+  /attempts/mistakes:
+    get:
+      summary: Questions the learner got wrong the last time they answered them
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: part, in: query, required: false, schema: { type: string }, description: Only this Part }
+      responses:
+        "200":
+          description: The mistakes; partCounts always covers every Part so filters can be shown
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  partCounts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        part: { type: string }
+                        count: { type: integer }
+                  mistakes:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        attemptId: { type: integer }
+                        answeredAt: { type: string }
+                        part: { type: string }
+                        question: { type: object, description: "Same shape as an item of questions in GET /attempts/{id}, with correctOption" }
+                        chosenOption: { type: string }
+                        explanationText: { type: string, nullable: true }
+
+  /tests:
+    get:
+      summary: List the published practice Tests with their Parts
+      security: [ { bearerAuth: [] } ]
+      responses:
+        "200":
+          description: Published Tests, oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Test" }
+
+  /tests/{id}:
+    get:
+      summary: Get one published Test
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: The Test and its Parts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Test" }
+        "404": { description: Test does not exist or is not published (RFC 9457 problem) }
+
+  /streak:
+    get:
+      summary: Study streak and the study days of one month
+      description: >
+        A study day is a day the learner answered questions. Dates are
+        yyyy-MM-dd in the learner's time zone.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: timeZone, in: query, required: false, schema: { type: string }, description: "IANA name such as Asia/Saigon; unknown or missing means UTC" }
+        - { name: month, in: query, required: false, schema: { type: string }, description: "yyyy-MM; unknown or missing means the current month" }
+      responses:
+        "200":
+          description: Streak and calendar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  currentStreak: { type: integer }
+                  longestStreak: { type: integer }
+                  studiedToday: { type: boolean }
+                  today: { type: string }
+                  month: { type: string }
+                  studyDays: { type: array, items: { type: string } }
+
+  /vocab:
+    get:
+      summary: List the learner's saved words
+      security: [ { bearerAuth: [] } ]
+      responses:
+        "200":
+          description: All saved words, newest first, with counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  learnedCount: { type: integer }
+                  learningCount: { type: integer }
+                  markedCount: { type: integer }
+                  words: { type: array, items: { $ref: "#/components/schemas/Word" } }
+    post:
+      summary: Save a word
+      security: [ { bearerAuth: [] } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WordRequest" }
+      responses:
+        "201":
+          description: Word saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Word" }
+        "409": { description: The learner already saved this word (RFC 9457 problem) }
+        "422": { description: Validation failure (RFC 9457 problem) }
+
+  /vocab/lookup:
+    get:
+      summary: Suggest a Vietnamese meaning for a word
+      description: >
+        Any field of the result is null when unknown. An empty or longer than
+        100 characters word returns all-null fields.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: word, in: query, required: true, schema: { type: string } }
+        - { name: context, in: query, required: false, schema: { type: string }, description: "The sentence the word was selected in (first 500 characters are used)" }
+      responses:
+        "200":
+          description: What was found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meaning: { type: string, nullable: true }
+                  partOfSpeech: { type: string, nullable: true }
+                  phonetic: { type: string, nullable: true }
+
+  /vocab/review:
+    get:
+      summary: The flashcards to study
+      description: >
+        Studied at any time. `scope` is all (default), learning, learned or
+        marked; an unknown value means all. The default deck has 20 cards and
+        a deck never has more than 50.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: scope, in: query, required: false, schema: { type: string, enum: [all, learning, learned, marked] } }
+        - { name: limit, in: query, required: false, schema: { type: integer }, description: "Clamped to 1..50" }
+      responses:
+        "200":
+          description: The cards, the ones reviewed longest ago first; total counts every word in the chosen group
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer }
+                  cards: { type: array, items: { $ref: "#/components/schemas/Word" } }
+
+  /vocab/{id}:
+    put:
+      summary: Edit a saved word
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/WordRequest" }
+      responses:
+        "200":
+          description: Word updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Word" }
+        "404": { description: The word does not exist or belongs to another user (RFC 9457 problem) }
+        "409": { description: Another saved word already has this spelling (RFC 9457 problem) }
+        "422": { description: Validation failure (RFC 9457 problem) }
+    patch:
+      summary: Star a word and/or mark it as learned or still learning
+      description: Either flag may be left out to keep its current value.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                learned: { type: boolean, nullable: true }
+                marked: { type: boolean, nullable: true }
+      responses:
+        "200":
+          description: Word updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Word" }
+        "404": { description: The word does not exist or belongs to another user (RFC 9457 problem) }
+    delete:
+      summary: Delete a saved word
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "204": { description: Deleted }
+        "404": { description: The word does not exist or belongs to another user (RFC 9457 problem) }
+
+  /vocab/{id}/review:
+    post:
+      summary: Record whether the learner remembered a card
+      description: Moves the card between boxes and schedules its next review.
+      security: [ { bearerAuth: [] } ]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [remembered]
+              properties:
+                remembered: { type: boolean }
+      responses:
+        "200":
+          description: Word with its new box and next review time
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Word" }
+        "404": { description: The word does not exist or belongs to another user (RFC 9457 problem) }
+        "422": { description: remembered is missing (RFC 9457 problem) }
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  schemas:
+    PartScore:
+      type: object
+      properties:
+        part: { type: string }
+        correct: { type: integer }
+        total: { type: integer }
+        accuracyPercent: { type: integer }
+    ScoreEstimate:
+      type: object
+      description: Estimated TOEIC scores; a field is null when it cannot be estimated.
+      properties:
+        listening: { type: integer, nullable: true }
+        reading: { type: integer, nullable: true }
+        total: { type: integer, nullable: true }
+    Test:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        parts:
+          type: array
+          items:
+            type: object
+            properties:
+              part: { type: string }
+              questionCount: { type: integer }
+              durationSeconds: { type: integer }
+    WordRequest:
+      type: object
+      required: [word, meaning]
+      properties:
+        word: { type: string, maxLength: 100 }
+        meaning: { type: string, maxLength: 500 }
+        example: { type: string, maxLength: 500, nullable: true }
+        questionId: { type: integer, nullable: true, description: The question the word was saved from }
+    Word:
+      type: object
+      properties:
+        id: { type: integer }
+        word: { type: string }
+        meaning: { type: string }
+        example: { type: string, nullable: true }
+        questionId: { type: integer, nullable: true }
+        box: { type: integer }
+        nextReviewAt: { type: string, format: date-time, nullable: true }
+        reviewCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+        learned: { type: boolean }
+        marked: { type: boolean }

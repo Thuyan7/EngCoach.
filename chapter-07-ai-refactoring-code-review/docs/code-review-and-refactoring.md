@@ -32,7 +32,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted, closed in P7.3 | Fixed; see closure note under D2 |
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted, closed in P7.3 | Fixed; see closure note under D3 |
 | L1 | medium | limitation | Password reset token written to the log | accepted, closed in P7.3 | Fixed: token logged only when the dev profile enables it |
-| L2 | medium | limitation | openapi.yaml does not match the code | accepted | Documentation update, no code change |
+| L2 | medium | limitation | openapi.yaml does not match the code | accepted, closed in P7.3 | Fixed: openapi.yaml updated to match the code, guarded by a contract test |
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted | Document the limitation; no code change |
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
 | Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted | Owner to confirm in P7.3 whether to keep or remove the scheduling fields |
@@ -167,6 +167,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Evidence: `chapter-05.../design/openapi.yaml:116` lists `type: [PART_PRACTICE, MOCK_TEST]`, while the code also supports `TEST` and `MISTAKE_PRACTICE` (`AttemptsService.java:141-146,233-242`). Vocabulary, flashcard, statistics and streak endpoints were not compared one by one (suspected missing from the contract).
 - Source precedence: the owner's newer decisions (Tests, mistake practice, flashcards) outrank openapi, so the document should be updated, not the code.
 - Smallest fix: update openapi.yaml to match the code.
+- Closure (P7.3, 2026-11-30): `openapi.yaml` now lists the 27 endpoints the backend serves (14 were missing: tests, streak, vocabulary and flashcards, mistakes, part statistics, attempt score), the four attempt types (`PART_PRACTICE`, `MOCK_TEST`, `TEST`, `MISTAKE_PRACTICE`) with `testId` and `parts`, the `testId`, `selectedParts` and question-group fields, and the 404/409/422 problems the code returns. `servers` changed from `/api` to `/` because the backend has no `/api` prefix. Guard: `OpenApiContractTest` compares the spec with Spring's handler mappings in both directions and checks the attempt type enum (2 red on CI before the update, 172 backend tests green after). Limit: the test does not check individual fields or error codes; those were compared by hand with the controllers, DTOs and `GlobalExceptionHandler`, and the YAML was checked for validity and `$ref`s only. The vocabulary `review` description should be revisited if Q1 removes the Leitner scheduling.
 
 #### L3 - JWT in localStorage, no refresh token
 - Severity: low. Category: limitation.
