@@ -25,7 +25,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R5 | medium | risk | Register race on duplicate email | accepted, closed in P7.3 | Fixed; see closure note under R5 |
 | R6 | medium | risk | Answer save race, no unique (attempt_id, question_id) | accepted, closed in P7.3 | Fixed; see closure note under R6 |
 | R7 | medium | risk | No indexes or foreign keys on core tables | accepted, closed in P7.3 (foreign keys deferred) | Index added; see closure note under R7 |
-| R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted | Confirm the intended size against the feature spec first |
+| R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted, closed in P7.3 | Fixed: MOCK_TEST runs on the published Test with the smallest id |
 | R9 | medium | risk | N+1 in streak calculation | accepted, closed in P7.3 | Fixed; see closure note under R9 |
 | R10 | low | risk | Concurrent submits can grade twice | accepted, closed in P7.3 | Fixed; see closure note under R10 |
 | R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
@@ -131,6 +131,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Evidence: `(java)attempts/AttemptsService.java:346-348` and `AttemptGradingService.java:159` (`findAll`) use every question for MOCK_TEST; the total is the size of the whole bank (`AttemptGradingService.java:95`).
 - Impact: once many Tests are imported, a "mock test" exceeds the 200-question TOEIC structure. The exact size in the feature spec was not confirmed, so this is suspected.
 - Smallest fix: confirm the intended scope, then restrict MOCK_TEST to a fixed Test if needed.
+- Closure (P7.3, 2026-11-30): owner decided MOCK_TEST runs on one fixed Test, chosen by the server as the published Test with the smallest id. The attempt stores `testId`; its questions, `totalQuestions` and accepted answers come from that Test. With no published Test (or an empty one) the start returns 422. Attempts started before the change have no `testId` and keep the whole-bank behavior. Regression tests: `MockTestScopeTest` (5 red on the old code, 166 backend tests green after the fix); existing MOCK_TEST tests only gained a fixture that publishes a Test. `openapi.yaml` updated. Limit: the size is whatever the Test holds, 200 questions is not enforced.
 
 #### R9 - N+1 in streak calculation
 - Severity: medium. Category: risk.
