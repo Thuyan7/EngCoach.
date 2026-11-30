@@ -8,6 +8,9 @@ import { useAuth } from "../auth/AuthContext.jsx";
 // and the status; each answer is auto-saved with PUT.
 const letter = (i) => String.fromCharCode(65 + i);
 const MOCK_TEST_DURATION_SECONDS = 7200;
+// R11: if the automatic submit at time zero fails, try again every 5 seconds, at most 5 more times.
+const AUTO_SUBMIT_RETRY_MS = 5000;
+const AUTO_SUBMIT_MAX_RETRIES = 5;
 const TIMER_RADIUS = 46;
 const TIMER_CIRCUMFERENCE = 2 * Math.PI * TIMER_RADIUS;
 const formatTime = (seconds) => {
@@ -204,6 +207,11 @@ export default function TestPage() {
   const [remainingSeconds, setRemainingSeconds] = useState(null);
   const submissionLock = useRef(false);
   const autoSubmitTriggered = useRef(false);
+  const unmounted = useRef(false);
+  useEffect(() => {
+    unmounted.current = false;
+    return () => { unmounted.current = true; };
+  }, []);
   const [restart, setRestart] = useState({ status: "idle" }); // idle|confirming|busy|error
 
   useEffect(() => {
@@ -281,6 +289,20 @@ export default function TestPage() {
       if (err.status === 401) return signOut();
       submissionLock.current = false;
       setSubmitState({ status: "error", reason: "grading" });
+      return "failed";
+    }
+  }
+
+  // R11: the submit at time zero is not left to a single try. The server accepts a submit after expiry and
+  // submitting twice is safe, so a failed try is repeated; after the last retry the error message and the
+  // manual button remain.
+  async function autoSubmitWithRetry() {
+    for (let retry = 0; retry <= AUTO_SUBMIT_MAX_RETRIES; retry++) {
+      if (retry > 0) {
+        await new Promise((resolve) => setTimeout(resolve, AUTO_SUBMIT_RETRY_MS));
+        if (unmounted.current) return;
+      }
+      if ((await submit(true)) !== "failed") return;
     }
   }
 
@@ -300,7 +322,7 @@ export default function TestPage() {
     if (remainingSeconds <= 0) {
       if (!autoSubmitTriggered.current) {
         autoSubmitTriggered.current = true;
-        void submit(true);
+        void autoSubmitWithRetry();
       }
       return undefined;
     }

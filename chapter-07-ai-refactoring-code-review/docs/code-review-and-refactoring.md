@@ -28,7 +28,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | R8 | medium | risk | MOCK_TEST uses the whole question bank (suspected spec mismatch) | accepted, closed in P7.3 | Fixed: MOCK_TEST runs on the published Test with the smallest id |
 | R9 | medium | risk | N+1 in streak calculation | accepted, closed in P7.3 | Fixed; see closure note under R9 |
 | R10 | low | risk | Concurrent submits can grade twice | accepted, closed in P7.3 | Fixed; see closure note under R10 |
-| R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted | Reproduce first, then fix |
+| R11 | low | risk | Client-side countdown, auto-submit does not retry (suspected) | accepted, closed in P7.3 | Fixed: automatic submit at time zero retries 5 times |
 | D2 | low | defect | Missing Test returns an "attempt not found" problem | accepted, closed in P7.3 | Fixed; see closure note under D2 |
 | D3 | low | defect | ResultPage uses POST submit to read a result | accepted, closed in P7.3 | Fixed; see closure note under D3 |
 | L1 | medium | limitation | Password reset token written to the log | accepted | Restrict to dev profile; real email delivery stays out of scope |
@@ -151,6 +151,8 @@ All findings were proposed with status `proposed` and then decided as shown abov
 - Severity: low. Category: risk.
 - Evidence: `FE pages/TestPage.jsx:289-312` decrements locally every second from a server value read once; at zero it calls `submit(true)` once (`autoSubmitTriggered`, lines 301-303). If the network fails at that moment, `submit` sets an error state (lines 280-284) while `autoSubmitTriggered` stays `true`, so there is no automatic retry; only the manual submit remains. The server stays the source of truth for time (`AttemptTimeExpiredException`).
 - Smallest fix: allow automatic retry or show a clear "Submit again" action. Reproduce with a simulated network failure first.
+- Closure (P7.3, 2026-11-30): reproduced first with a simulated network failure: after a failed automatic submit only 1 `POST /submit` was sent in 3 seconds; the error message and the manual button worked but nothing retried. The owner chose a bounded automatic retry: `TestPage.jsx` now retries the automatic submit at time zero every 5 seconds, at most 5 times, then stops and keeps the error message and the manual button. Manual submits are not retried. Regression tests: `TestPageAutoSubmitRetry.test.jsx` (2 red on CI before the fix, 194 frontend tests green after). No API change. Limits: tested with fake timers and a mocked `fetch`, not in a real browser; no countdown to the next retry is shown.
+- New observation (not fixed): the "Submit anyway" button uses `onClick={submit}`, so the click event is passed as `force` (always truthy) and that submit skips the "answers not saved yet" check. Left for the owner to decide.
 
 ### Limitations
 
