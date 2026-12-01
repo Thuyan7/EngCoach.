@@ -258,7 +258,7 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 
 | ID | Severity | Release impact | Title | Decision |
 |----|----------|----------------|-------|----------|
-| U1 | high | blocks release | Timer never turns amber or red | accepted, fix in P7.4 |
+| U1 | high | blocks release | Timer never turns amber or red | accepted, closed in P7.4 |
 | U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, fix in P7.4 |
 | U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | accepted, fix in P7.4 |
 | U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, fix in P7.4 |
@@ -278,6 +278,8 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 - Why it blocks: the brief names the timer colour rule as the product's highest-pressure design decision, and the user gets no escalating warning before auto-submit.
 - Note for the fix: the danger state also pulses opacity to 0.55 (`timerPulse`), which lowers text contrast; after the colour is restored, contrast in the danger state must be re-measured (brief section 7).
 - Reproduce: sign in, open `/practice/7` for a MOCK_TEST attempt with `remainingSeconds` 299 or 59; inspect `.timer-digits`.
+
+- Closure (P7.4, 2026-12-01, PR #44): `theme.css` now repeats the four timer state rules (`.timer-ring-value--warning`, `.timer-ring-value--danger`, `.timer-digits--warning`, `.timer-digits--danger`) after its base rules, so the state colours win. Regression test `timerColors.test.jsx` (red on CI before the fix, green after). After the fix the computed colours are green at 25:00, `rgb(138,83,0)` at 04:59 and `rgb(166,38,38)` at 00:59. Before/after evidence: `20-test-timer-*.png` and `after-U1-timer-*.png`, `observations-after-U1.json`. Residual point, not changed: the approved danger pulse lowers opacity to 0.55, which reduces text contrast at the trough (estimated about 2.7:1, not measured with a tool); open as a new finding if the owner wants it handled.
 
 #### U2 - Keyboard focus is invisible on several controls (blocks release)
 
