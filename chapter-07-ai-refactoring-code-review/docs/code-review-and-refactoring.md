@@ -36,7 +36,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | L3 | low | limitation | JWT in localStorage, no refresh token | accepted, closed in P7.3 | Documented in the README; no code change |
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
 | Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted, closed in P7.3 | Owner decision: keep; documented in the README |
-| P1 | low | preference | String-typed attempt type and status | accepted | Non-blocking; do last |
+| P1 | low | preference | String-typed attempt type and status | accepted, closed in P7.3 | Done: AttemptType and AttemptStatus enums |
 | P2 | low | preference | Mock data code no longer used by the frontend (suspected) | accepted | Verify it is unused, then remove |
 
 ## Findings
@@ -192,6 +192,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 #### P1 - String-typed attempt type and status
 - Severity: low. Category: preference.
 - Evidence: `AttemptsService.java:141-144,233-242` compares strings such as `"MOCK_TEST"` and `"PART_PRACTICE"`; `status` is also a string (`Attempt.STATUS_SUBMITTED`). Enums are suggested.
+- Closure (P7.3, 2026-12-01): refactor with no visible change. `AttemptType` (4 values, `parse` returns null for a name that is not exact) and `AttemptStatus` (2 values) replace the strings in `Attempt`, `AttemptRepository`, `AttemptsService`, `AttemptGradingService`, `AttemptStatsService`, `MistakeService` and the DTOs (which still send the same names). The entity keeps plain varchar columns (`@Enumerated(STRING)` with `@JdbcTypeCode(VARCHAR)`), so stored values do not change. Evidence: the first test commit failed to compile (`AttemptType` missing), then 176 backend tests passed; `AttemptEnumsTest` pins plain varchar columns, the same stored values and JSON names, and 422 for a type that is not exactly one of the four names. Three existing tests only changed the type of their arguments (`StreakQueryCountTest`, `ConcurrentSubmitTest`, `AttemptResultEndpointTest`). Limits: no real MySQL check (existing rows with a value outside the 4 types and 2 statuses would fail to load; the code only writes those values) and the varchar column was checked on H2 only. `Answer.EXPLANATION_STATUS_*` stay strings. No API change.
 
 #### P2 - Unused mock data code (suspected)
 - Severity: low. Category: preference.
