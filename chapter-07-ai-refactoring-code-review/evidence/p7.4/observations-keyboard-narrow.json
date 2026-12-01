@@ -1,0 +1,220 @@
+{
+  "protoNav": [
+    "\n        \n        Dashboard",
+    "\n        \n        Practice",
+    "\n        \n        Progress"
+  ],
+  "protoButtons": [
+    "Login",
+    "Dashboard",
+    "Mock test",
+    "Result",
+    "Progress",
+    "Log in",
+    "Simulate wrong credentials",
+    "Dashboard",
+    "Practice",
+    "Progress",
+    "Start your first practice",
+    "Part 5Incomplete sentences",
+    "Part 6Text completion",
+    "Part 7Reading comprehension",
+    "Part 2Question and response",
+    "Part 3Conversations",
+    "Part 4Short talks",
+    "Practice by Part",
+    "Take mock test",
+    "View all progress",
+    "A. complete",
+    "B. completion",
+    "C. completing",
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7"
+  ],
+  "protoTestErr": "TimeoutError: locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.navli",
+  "testTabOrder": [
+    "a:EngCoach home|ring=true",
+    "a:Home|ring=true",
+    "a:Practice Tests|ring=true",
+    "a:My Progress|ring=true",
+    "a:Vocabulary|ring=true",
+    "button:Switch to dark mode|ring=false",
+    "button:Log out|ring=false",
+    "input:submit|ring=true",
+    "button:Next|ring=true",
+    "button:Submit for grading|ring=true",
+    "button:Question 1|ring=true",
+    "button:Question 2|ring=false",
+    "button:Question 3|ring=false",
+    "button:Question 4|ring=false",
+    "button:Question 5|ring=false",
+    "body:EngCoachHomePractice TestsMy|ring=false"
+  ],
+  "checkedAfterKeys": [
+    false,
+    true,
+    false,
+    false
+  ],
+  "afterSubmitFocus": "BODY:EngCoachHomePractice TestsMy P",
+  "confirmText": [
+    "You have 4 unanswered questions. They will be marked incorrect.Keep workingSubmit anyway"
+  ],
+  "loginTabOrder": [
+    "input:|ring=true",
+    "input:|ring=true",
+    "button:Log in|ring=true",
+    "a:Forgot your password?|ring=true",
+    "a:Create an account|ring=true",
+    "body:EngCoachPractice TOEIC R|ring=false"
+  ],
+  "loginLabels": [
+    {
+      "type": "email",
+      "label": "Email",
+      "ph": "you@example.com",
+      "ac": "email"
+    },
+    {
+      "type": "password",
+      "label": "Password",
+      "ph": "",
+      "ac": "current-password"
+    }
+  ],
+  "loginContrast": {
+    "sub": {
+      "color": "rgb(86, 102, 90)",
+      "size": "13.5px"
+    },
+    "link": {
+      "color": "rgb(17, 105, 59)",
+      "size": "12.5px"
+    }
+  },
+  "contrast": {
+    "bg": "#F5F8F4",
+    "surface": "#FFFFFF",
+    "primary": "#1E9E57",
+    "primaryInk": "#11693B",
+    "amberInk": "#8A5300",
+    "redInk": "#A62626",
+    "inkFaint": "#8A998D",
+    "inkSoft": "#56665A"
+  },
+  "ratios": [
+    "#FFFFFF on #1E9E57: 3.45",
+    "#FFFFFF on #11693B: 6.76",
+    "#F5F8F4 on #8A998D: 2.79",
+    "#FFFFFF on #8A998D: 2.99",
+    "#F5F8F4 on #56665A: 5.70"
+  ],
+  "primaryBtn": "3.45",
+  "narrow": {
+    "60-narrow-login": {
+      "scrollW": 375,
+      "clientW": 375,
+      "tiny": [],
+      "smallTargets": [
+        "Forgot your passwo:140x15",
+        "Create an account:112x15"
+      ]
+    },
+    "61-narrow-dashboard": {
+      "scrollW": 375,
+      "clientW": 375,
+      "tiny": [
+        "AVERAGE SCORE@10.5px",
+        "COMPLETED TESTS@10.5px"
+      ],
+      "smallTargets": [
+        "EngCoach home:146x33",
+        "Home:53x38",
+        "Practice Tests:106x38",
+        "My Progress:96x38",
+        "Vocabulary:89x38",
+        "Switch to dark mod:38x38",
+        "Log out:77x38",
+        "See all Tests:73x19"
+      ]
+    },
+    "62-narrow-test-timer": {
+      "scrollW": 375,
+      "clientW": 375,
+      "tiny": [],
+      "smallTargets": [
+        "EngCoach home:146x33",
+        "Home:53x38",
+        "Practice Tests:106x38",
+        "My Progress:96x38",
+        "Vocabulary:89x38",
+        "Switch to dark mod:38x38",
+        "Log out:77x38",
+        ":18x18",
+        ":18x18",
+        ":18x18"
+      ]
+    },
+    "63-narrow-result": {
+      "scrollW": 375,
+      "clientW": 375,
+      "tiny": [],
+      "smallTargets": [
+        "EngCoach home:146x33",
+        "Home:53x38",
+        "Practice Tests:106x38",
+        "My Progress:96x38",
+        "Vocabulary:89x38",
+        "Switch to dark mod:38x38",
+        "Log out:77x38",
+        "Save a word:80x21",
+        "Save a word:80x21",
+        "Retry:36x21"
+      ]
+    },
+    "64-narrow-progress": {
+      "scrollW": 375,
+      "clientW": 375,
+      "tiny": [
+        "Completed attempts@10px",
+        "Average accuracy@10px"
+      ],
+      "smallTargets": [
+        "EngCoach home:146x33",
+        "Home:53x38",
+        "Practice Tests:106x38",
+        "My Progress:96x38",
+        "Vocabulary:89x38",
+        "Switch to dark mod:38x38",
+        "Log out:77x38",
+        "Delete attempt: Pa:36x36",
+        "Delete attempt: Fu:36x36",
+        "Delete attempt: Pa:36x36"
+      ]
+    }
+  },
+  "deleteAria": [
+    "Delete attempt: Part 5, Nov 20, 2026, score 8",
+    "Delete attempt: Full mock test, Nov 19, 2026, score 150",
+    "Delete attempt: Part 1, Nov 18, 2026, score 4"
+  ],
+  "chartAria": [
+    "Part 1 accuracy 67%",
+    "Part 5 accuracy 80%",
+    "Accuracy trend from oldest to newest attempt"
+  ],
+  "deleteBtnSize": {
+    "x": 1117,
+    "y": 1325.625,
+    "width": 36,
+    "height": 36
+  },
+  "dialogFocus": "BUTTON:Cancel",
+  "dialogAfterEsc": 0,
+  "darkHasTheme": "dark"
+}

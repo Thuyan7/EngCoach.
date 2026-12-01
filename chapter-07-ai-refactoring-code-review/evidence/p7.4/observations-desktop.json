@@ -1,0 +1,53 @@
+{
+  "loginErrorText": [
+    "Email or password is incorrect."
+  ],
+  "loginLoadingBtn": {
+    "text": "Logging in…",
+    "disabled": true
+  },
+  "dashHeadings": [
+    "Make every practicecount.",
+    "Quick access",
+    "Jump into a Test",
+    "Jump into a Part"
+  ],
+  "timer": {
+    "normal": {
+      "text": "25:00",
+      "color": "rgb(17, 105, 59)",
+      "ringStroke": "rgb(30, 158, 87)",
+      "animation": "none",
+      "bg": "rgba(0, 0, 0, 0)",
+      "label": "Time remaining",
+      "role": "timer"
+    },
+    "warning": {
+      "text": "04:59",
+      "color": "rgb(17, 105, 59)",
+      "ringStroke": "rgb(30, 158, 87)",
+      "animation": "none",
+      "bg": "rgba(0, 0, 0, 0)",
+      "label": "Time remaining",
+      "role": "timer"
+    },
+    "danger": {
+      "text": "00:59",
+      "color": "rgb(17, 105, 59)",
+      "ringStroke": "rgb(30, 158, 87)",
+      "animation": "timerPulse",
+      "bg": "rgba(0, 0, 0, 0)",
+      "label": "Time remaining",
+      "role": "timer"
+    }
+  },
+  "reducedMotionDanger": {
+    "animationName": "none",
+    "ringTransition": "1e-06s"
+  },
+  "practiceHasTimer": 0,
+  "deleteBtnCount": 3,
+  "deleteDialog": [
+    "<section class=\"delete-dialog\" role=\"dialog\" tabindex=\"-1\" aria-modal=\"true\" aria-labelledby=\"delete-heading\" aria-describedby=\"delete-description\"><h2 id=\"delete-heading\">Delete this attempt?</h2><p "
+  ]
+}
