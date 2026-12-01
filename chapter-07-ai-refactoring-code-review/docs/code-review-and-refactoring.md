@@ -243,7 +243,7 @@ P7.3 may refactor only the accepted findings. Suggested order: D1 and R4 (error 
 
 Step: P7.4 (Review UI/UX alignment with the approved design). Review gate, inspect-and-report mode. Date: 2026-12-01.
 
-Status: findings proposed, none decided yet. No UI code was changed. Only findings the owner marks `accepted` will be fixed (small diffs, P7.3 workflow, before/after screenshots in `evidence/p7.4/`).
+Status: decided by the project owner on 2026-12-01 (U1-U4 accepted for fixing, U5-U9 deferred, U10 kept as an accepted addition). Only accepted findings are fixed (small diffs, P7.3 workflow, before/after screenshots in `evidence/p7.4/`).
 
 Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` folder. Raw measurements are in `evidence/p7.4/observations-*.json`.
 
@@ -258,16 +258,16 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 
 | ID | Severity | Release impact | Title | Decision |
 |----|----------|----------------|-------|----------|
-| U1 | high | blocks release | Timer never turns amber or red | pending |
-| U2 | high | blocks release | Keyboard focus is invisible on several controls | pending |
-| U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | pending |
-| U4 | medium | blocks release | White text on primary buttons is 3.45:1 | pending |
-| U5 | medium | can defer | Dashboard misses parts of the approved component contract | pending |
-| U6 | low | can defer | No cue that the data belongs to the signed-in user | pending |
-| U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | pending |
-| U8 | low | can defer | Narrow view: clipped nav link, small targets, 10 px labels | pending |
-| U9 | low | can defer | Focus is lost after "Submit for grading" | pending |
-| U10 | low | can defer | Dark mode and theme toggle are not in the approved design | pending |
+| U1 | high | blocks release | Timer never turns amber or red | accepted, fix in P7.4 |
+| U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, fix in P7.4 |
+| U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | accepted, fix in P7.4 |
+| U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, fix in P7.4 |
+| U5 | medium | can defer | Dashboard misses parts of the approved component contract | deferred |
+| U6 | low | can defer | No cue that the data belongs to the signed-in user | deferred |
+| U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred |
+| U8 | low | can defer | Narrow view: clipped nav link, small targets, 10 px labels | deferred |
+| U9 | low | can defer | Focus is lost after "Submit for grading" | deferred |
+| U10 | low | can defer | Dark mode and theme toggle are not in the approved design | accepted as an addition, no code change |
 
 #### U1 - Timer never turns amber or red (blocks release)
 
@@ -365,4 +365,4 @@ Gaps to be honest about: Register loading, Forgot-password loading, mock-test au
 
 ### Next step
 
-Owner: accept, reject or defer each of U1 to U10. Suggested order for the accepted ones: U1 and U2 (small CSS diffs, one test each where the behaviour can be asserted), then U3 and U4 together as one token change, then the deferrable items. After each fix, before/after screenshots are stored as `evidence/p7.4/after-*.png`. The owner also confirms the final UI against the approved design.
+Decisions are in the table above. Fix order for the accepted ones: U1 and U2 (small CSS diffs, one test each where the behaviour can be asserted), then U3 and U4 together as one token change, then the deferrable items. After each fix, before/after screenshots are stored as `evidence/p7.4/after-*.png`. The owner also confirms the final UI against the approved design.
