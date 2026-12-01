@@ -238,3 +238,131 @@ No diagnosis was therefore written and no cause was assumed from a symptom. The 
 ## Next step
 
 P7.3 may refactor only the accepted findings. Suggested order: D1 and R4 (error shapes), R1, R2, R3, R5, R6, R7, R9, R10, then the low items. R8, R11 and Q1 need a confirmation or reproduction first.
+
+## P7.4 - UI/UX alignment review
+
+Step: P7.4 (Review UI/UX alignment with the approved design). Review gate, inspect-and-report mode. Date: 2026-12-01.
+
+Status: decided by the project owner on 2026-12-01 (U1-U4 accepted for fixing, U5-U9 deferred, U10 kept as an accepted addition). Only accepted findings are fixed (small diffs, P7.3 workflow, before/after screenshots in `evidence/p7.4/`).
+
+Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` folder. Raw measurements are in `evidence/p7.4/observations-*.json`.
+
+### Method and limits
+
+- Approved baseline: `product-design.md` (Concept C, Blue Trust, approved), `product-design-brief.md` (timer rule, states, accessibility), `feature-specification.md`, and the reviewed prototype `chapter-04-ai-for-product-design/prototype/index.html` (screenshot `00-prototype-dashboard.png`). No Figma file exists in the repository, so the prototype is the visual reference.
+- The real frontend was run with `npm run dev` (Vite, http://localhost:5173) and driven with headless Chromium at 1280x800 and 375x800.
+- Limit: the Spring backend cannot run in the review environment (Maven is offline). The API was answered at the network layer with responses in the shapes used by the frontend tests, so every state below is a frontend state. Not verified here: real data, real latency, the streak card (the mocked `/streak` returned 404, so the card is hidden by design), and Listening audio.
+- Tools: design-auditor checks (palette, contrast, states, focus, motion, responsive) and web-design-guidelines checks (focus-visible, labels, touch targets, reduced motion) applied to `theme.css`, `styles.css` and the page components. The web-interface-guidelines rule file could not be fetched (URL not on the session allowlist), so those checks were applied from the skill's own rule summary, not from the live rule list.
+
+### Findings
+
+| ID | Severity | Release impact | Title | Decision |
+|----|----------|----------------|-------|----------|
+| U1 | high | blocks release | Timer never turns amber or red | accepted, fix in P7.4 |
+| U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, fix in P7.4 |
+| U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | accepted, fix in P7.4 |
+| U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, fix in P7.4 |
+| U5 | medium | can defer | Dashboard misses parts of the approved component contract | deferred |
+| U6 | low | can defer | No cue that the data belongs to the signed-in user | deferred |
+| U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred |
+| U8 | low | can defer | Narrow view: clipped nav link, small targets, 10 px labels | deferred |
+| U9 | low | can defer | Focus is lost after "Submit for grading" | deferred |
+| U10 | low | can defer | Dark mode and theme toggle are not in the approved design | accepted as an addition, no code change |
+
+#### U1 - Timer never turns amber or red (blocks release)
+
+- Approved: `product-design-brief.md` section 3 and `product-design.md` section 3: normal = primary blue, amber under 5 minutes, red under 1 minute.
+- Observed: the thresholds are computed correctly (`TestPage.jsx` sets `data-time-state` and the `--warning` / `--danger` classes at under 300 s and under 60 s), but the colour never changes. Measured computed styles for 25:00, 04:59 and 00:59 are identical: digits `rgb(17,105,59)`, ring stroke `rgb(30,158,87)`. Only the pulse animation appears at 00:59.
+- Cause (static reading): `theme.css` lines 264-265 (`.timer-ring-value{stroke:var(--primary)}`, `.timer-digits{color:var(--primary-ink)}`) have the same specificity as the state rules in `styles.css` (`.timer-digits--warning`, `.timer-ring-value--danger`) and load later, so they win.
+- Evidence: `20-test-timer-normal.png`, `20-test-timer-warning.png`, `20-test-timer-danger.png`, `62-narrow-test-timer.png`, `observations-desktop.json` (key `timer`).
+- Why it blocks: the brief names the timer colour rule as the product's highest-pressure design decision, and the user gets no escalating warning before auto-submit.
+- Note for the fix: the danger state also pulses opacity to 0.55 (`timerPulse`), which lowers text contrast; after the colour is restored, contrast in the danger state must be re-measured (brief section 7).
+- Reproduce: sign in, open `/practice/7` for a MOCK_TEST attempt with `remainingSeconds` 299 or 59; inspect `.timer-digits`.
+
+#### U2 - Keyboard focus is invisible on several controls (blocks release)
+
+- Approved: brief section 7, full keyboard operation for taking a test; WCAG 2.4.7.
+- Observed: pressing Tab onto "Log out", the theme toggle and question navigator buttons 2 to 5 matches `:focus-visible` but draws nothing (`box-shadow: none`, `outline: none`). Links, option radios, Next, Submit and Question 1 do show a ring. Question 1 only shows one because of its current-step style.
+- Cause (static reading): `theme.css` sets the focus ring as `:focus-visible{outline:none;box-shadow:var(--focus)}`, and later component rules (`.header-signout,.theme-toggle{box-shadow:none}`, the question-dot rules) override `box-shadow` with the same specificity.
+- Evidence: `54-focus-logout.png`, `54-focus-themetoggle.png`, `54-focus-qdot2.png`, `54-focus-qdot1.png` (for contrast), `observations-focus-states.json`, tab order in `observations-keyboard-narrow.json` (key `testTabOrder`, entries marked `ring=false`).
+- What works: answering by keyboard (arrow keys then Space) selected the option, and Next, Submit and the confirm buttons are reachable (`50-keyboard-test-answer-focus.png`, `51-keyboard-focus-ring-option.png`, `52-keyboard-submit-confirm.png`).
+
+#### U3 - Primary colour is green, not the approved Blue Trust (blocks release)
+
+- Approved: `product-design.md` section 3.2 selected Concept C, Blue Trust, and the brief section 3 says blue for actions and navigation, green only for positive signals (score improvement, correct-answer emphasis), not decoration.
+- Observed: `theme.css` header says "one calm green palette" and defines `--primary:#1E9E57`. Buttons, links, active navigation, the logo, the Auth side panel, the hero headline, score numbers and the chart line are green. The prototype uses `--primary:#1B5FA0`. The heading typeface also differs (prototype: Fraunces serif display; app: Nunito), though the design record does not fix a typeface.
+- Evidence: `01-login-default.png`, `10-dashboard-loaded.png`, `30-result-success.png`, `40-progress-loaded.png` against `00-prototype-dashboard.png`.
+- Why it blocks: it contradicts the approved direction on every screen. This also removes the reason Concept C was chosen (primary distinct from the amber and red timer states): with green as the primary, normal vs correct vs success cannot be told apart by colour.
+- Decision needed: the repository records no newer decision to adopt green. If the owner has made one, record it and reject this finding; otherwise the fix is a token change (`theme.css` `:root` and dark-mode token blocks) with no layout change.
+
+#### U4 - White text on primary buttons is 3.45:1 (blocks release)
+
+- Approved: brief section 7 and WCAG 1.4.3 (4.5:1 for normal text; 14.5 px bold is not large text).
+- Observed: `.btn-primary` is white on `#1E9E57`, 3.45:1, on every primary action (Log in, Create account, Start full test, Next, Submit for grading, Back to Dashboard). The approved prototype primary `#1B5FA0` with white text measures 6.58:1.
+- Evidence: `observations-keyboard-narrow.json` (keys `primaryBtn`, `ratios`), `02-login-error.png`, `21-practice-in-progress.png`.
+- Relationship: resolved together with U3 if the primary token returns to the approved blue; otherwise it needs its own darker green.
+
+#### U5 - Dashboard misses parts of the approved component contract (can defer)
+
+- Approved: `product-design.md` section 2 lists the Dashboard contract: greeting, avatar, average score, attempt count, last-attempt recency, and two primary actions. Section 3.3 adds a proficiency band, but its marker formula is deferred to Chapter 6 pending OQ-004, so the missing band is not counted as a defect.
+- Observed: the dashboard has average score, completed count and the actions, but no greeting, no avatar and no last-attempt recency. It adds a hero illustration, a daily tip banner and a five-card quick-access grid that are not in the contract.
+- Evidence: `10-dashboard-loaded.png`, `observations-focus-states.json` (key `hasGreetingOrAvatar`: all false), `00-prototype-dashboard.png` (prototype screens: Login, Dashboard, Mock test, Result, Progress).
+- Why it can defer: the missing items add no behaviour and do not block any journey.
+
+#### U6 - No cue that the data belongs to the signed-in user (can defer)
+
+- Approved: brief section 6, every screen showing user data must make clear the data belongs only to the logged-in user (FR-008, NFR-003).
+- Observed: the header shows "Your TOEIC study space" and "Log out" but no email, name or avatar.
+- Evidence: `observations-focus-states.json` (key `headerText`), `40-progress-loaded.png`.
+
+#### U7 - Secondary text colour is 2.8:1 to 3.0:1 (can defer)
+
+- Observed: `--ink-faint:#8A998D` on `#F5F8F4` is 2.79:1 and on white 2.99:1. It is used for the footer, the header tagline, "/ 990", "Oldest / Most recent" chart labels and section helper text (screenshots `10-dashboard-loaded.png`, `30-result-success.png`, `40-progress-loaded.png`).
+- Why it can defer: the text is supplementary, not part of a core task. It is still below WCAG AA 4.5:1, so the owner may prefer to accept it.
+- Evidence: `observations-keyboard-narrow.json` (key `ratios`).
+
+#### U8 - Narrow view: clipped nav link, small targets, 10 px labels (can defer)
+
+- Brief section 2: desktop-first, but usable on narrower viewports.
+- Observed at 375 px: no horizontal scroll on any screen (scroll width equals client width), but the last header link is cut ("Vocabular"), header and delete controls are 36-38 px high (below 44 px), the stat labels on Dashboard and Progress render at 10-10.5 px, and the question radio inputs are 18 px (the whole option card is clickable).
+- Evidence: `62-narrow-test-timer.png`, `61-narrow-dashboard.png`, `64-narrow-progress.png`, `60-narrow-login.png`, `63-narrow-result.png`, `observations-keyboard-narrow.json` (key `narrow`).
+
+#### U9 - Focus is lost after "Submit for grading" (can defer)
+
+- Observed: pressing Enter on "Submit for grading" shows the confirm group ("You have 4 unanswered questions...") but `document.activeElement` becomes `BODY`, so a keyboard user must tab again from the page top to reach "Keep working" or "Submit anyway". The journey is still possible, only inefficient.
+- Evidence: `52-keyboard-submit-confirm.png`, `observations-keyboard-narrow.json` (key `afterSubmitFocus`).
+
+#### U10 - Dark mode and theme toggle are not in the approved design (can defer)
+
+- Observed: a theme toggle and a full dark palette exist (`theme.js`, `theme.css`). Neither the design record nor the brief mentions them. This review did not audit dark-mode contrast.
+- Decision needed: keep as an accepted addition, or remove. Recorded here so that it is a conscious decision, not an unreviewed visual direction.
+
+### Required states exercised
+
+Each cell is a screenshot in `evidence/p7.4/`; "n/a" means the brief defines no such state for the screen.
+
+| Screen | Loading | Empty | Error | In-progress | Success |
+|---|---|---|---|---|---|
+| Login | `03` | n/a | `02` (generic message, no field named) | n/a | not captured (sign-in redirects; covered by the tests) |
+| Register | not captured | n/a | `05` (inline field errors from a 422), `06` (email taken) | n/a | not captured |
+| Forgot password | not captured | n/a | not captured | n/a | `08` (generic confirmation) |
+| Dashboard | `11` | `12` | `13` | n/a | `10` |
+| Part practice | `22` | not exercised (needs a Part with no questions) | `23` | `21` (no timer) | `52` (submit confirmation) |
+| Mock test | `22` | n/a | resume of an existing attempt not exercised | `20-*` (timer at 25:00, 04:59, 00:59) | auto-submit at 00:00 not exercised |
+| Grading result | `31` | n/a | `32`; per-question explanation failure and Retry visible in `30` (Question 3) | n/a | `30` |
+| Progress | `42` | `41` | `43` | n/a | `40` |
+| Delete attempt | not captured | n/a | not exercised | `44` (confirmation, focus on Cancel, Escape closes) | removal not exercised |
+
+Gaps to be honest about: Register loading, Forgot-password loading, mock-test auto-submit at zero, resuming an existing mock test, and an empty Part were not exercised in this pass. They are covered by unit tests but have no screenshot here.
+
+### What already matches the approved design
+
+- Timer thresholds in code are under 300 s (amber) and under 60 s (red), exactly as in the brief; the timer is exposed with `role="timer"` and an accessible label; part practice shows no timer.
+- Reduced motion is respected: with `prefers-reduced-motion: reduce` the danger pulse is `none` and the ring transition is about 0 s (`observations-desktop.json`, key `reducedMotionDanger`).
+- Login and register inputs have associated labels and `autocomplete` values; the login error is generic and does not name a field (`02-login-error.png`).
+- The delete confirmation is a modal dialog, takes focus on Cancel, and closes on Escape (`44-progress-delete-confirm.png`); delete buttons have descriptive labels.
+- No screen has horizontal overflow at 375 px.
+
+### Next step
+
+Decisions are in the table above. Fix order for the accepted ones: U1 and U2 (small CSS diffs, one test each where the behaviour can be asserted), then U3 and U4 together as one token change, then the deferrable items. After each fix, before/after screenshots are stored as `evidence/p7.4/after-*.png`. The owner also confirms the final UI against the approved design.

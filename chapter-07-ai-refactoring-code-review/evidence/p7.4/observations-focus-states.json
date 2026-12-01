@@ -1,0 +1,34 @@
+{
+  "logout": {
+    "fv": true,
+    "boxShadow": "none",
+    "outline": "none 3px"
+  },
+  "themetoggle": {
+    "fv": true,
+    "boxShadow": "none",
+    "outline": "none 3px"
+  },
+  "qdot2": {
+    "fv": true,
+    "boxShadow": "none",
+    "outline": "none 3px"
+  },
+  "qdot1": {
+    "fv": true,
+    "boxShadow": "color(srgb 0.117647 0.619608 0.341176 / 0.28) 0px 0px 0px 3px",
+    "outline": "none 3px"
+  },
+  "emptyProgress": "Your progress Review completed TOEIC practices and track your accuracy over time. You haven't completed a practice attempt yet. Complete a practice to see your score history here. Start your first practice",
+  "emptyDash": "YOUR PERSONAL TOEIC LEARNING SPACE Make every practice count. Build your confidence one question at a time. Practice with purpose, understand your mistakes, and get closer to your target score. Explore practice tests → ✓ Learn at your own pace ✓ Keep learning ",
+  "errProgress": "Your progress Review completed TOEIC practices and track your accuracy over time. We couldn't load your attempt history. Please try again. Try again",
+  "errTest": "We couldn't load your practice. Please try again. Try again",
+  "errResult": "We couldn't load your result. Please try again. Try again",
+  "headerText": "EngCoach Home Practice Tests My Progress Vocabulary Your TOEIC study space Log out",
+  "hasGreetingOrAvatar": {
+    "greeting": false,
+    "avatar": false,
+    "band": false,
+    "lastAttempt": false
+  }
+}
