@@ -37,7 +37,7 @@ Decision date: 2026-11-28. The owner accepted all 21 findings. Notes on what "ac
 | L4 | low | limitation | Login timing differs for unknown email | accepted, closed in P7.3 | Fixed: unknown email now compares against a dummy BCrypt hash |
 | Q1 | low | limitation | Leitner box / nextReviewAt may count as adaptive learning | accepted, closed in P7.3 | Owner decision: keep; documented in the README |
 | P1 | low | preference | String-typed attempt type and status | accepted, closed in P7.3 | Done: AttemptType and AttemptStatus enums |
-| P2 | low | preference | Mock data code no longer used by the frontend (suspected) | accepted | Verify it is unused, then remove |
+| P2 | low | preference | Mock data code no longer used by the frontend (suspected) | accepted, closed in P7.3 | Removed the two unused files |
 
 ## Findings
 
@@ -197,6 +197,7 @@ All findings were proposed with status `proposed` and then decided as shown abov
 #### P2 - Unused mock data code (suspected)
 - Severity: low. Category: preference.
 - Evidence: `FE api/questions.js:1` imports `mock/mockQuestions.js`. No other user of it was found; whether `api/questions.js` itself is still imported was not fully checked.
+- Closure (P7.3, 2026-12-01): checked first that nothing uses the files. No file in `src`, no test, no dynamic import and no other document references `api/questions.js` or `mock/mockQuestions.js`, and `loadQuestions`, `QUESTIONS_ARE_SAMPLES` and `mockQuestionsFor` appear nowhere else (only `SLICE-S9-NOTES.md` mentions the files and says they were already removed, but they were still on `main`). Both files were deleted (57 lines); `src/mock` is gone. Evidence: 194 frontend tests and the build pass before and after, and the production bundle has the same name and size (`index-H9C_PJfy.js`, 252.27 kB), so the files were never in it. No fail-first test because this is dead code with no behavior change. Limit: only this repository was searched.
 
 ## Excluded-feature check
 
