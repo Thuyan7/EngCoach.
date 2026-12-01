@@ -142,32 +142,32 @@ public class AttemptsService {
 
     @Transactional
     public AttemptResponse startAttempt(Long userId, StartAttemptRequest request) {
-        String type = request.getType();
-        if ("TEST".equals(type)) {
+        AttemptType type = AttemptType.parse(request.getType());
+        if (type == AttemptType.TEST) {
             return startSelectedTest(userId, request);
         }
-        if ("MISTAKE_PRACTICE".equals(type)) {
+        if (type == AttemptType.MISTAKE_PRACTICE) {
             return startMistakePractice(userId, request.getPart());
         }
-        if (!"PART_PRACTICE".equals(type) && !"MOCK_TEST".equals(type)) {
+        if (type != AttemptType.PART_PRACTICE && type != AttemptType.MOCK_TEST) {
             throw new UnsupportedAttemptTypeException();
         }
-        String part = "PART_PRACTICE".equals(type) ? request.getPart() : null;
+        String part = type == AttemptType.PART_PRACTICE ? request.getPart() : null;
         Attempt existing = attemptRepository
-                .findFirstByUserIdAndTypeAndPartAndStatus(userId, type, part, Attempt.STATUS_IN_PROGRESS)
+                .findFirstByUserIdAndTypeAndPartAndStatus(userId, type, part, AttemptStatus.IN_PROGRESS)
                 .orElse(null);
         existing = resumable(userId, existing);
         if (existing != null) return AttemptResponse.from(existing);
 
         Long mockTestId = null;
-        if ("PART_PRACTICE".equals(type)) {
+        if (type == AttemptType.PART_PRACTICE) {
             if (!questionRepository.existsByPart(part)) throw new PartHasNoQuestionsException(part);
         } else {
             mockTestId = fixedMockTestId();
         }
 
-        Integer timeLimitSeconds = "MOCK_TEST".equals(type) ? MOCK_TEST_TIME_LIMIT_SECONDS : null;
-        Attempt attempt = new Attempt(userId, type, part, Attempt.STATUS_IN_PROGRESS, Instant.now(), timeLimitSeconds,
+        Integer timeLimitSeconds = type == AttemptType.MOCK_TEST ? MOCK_TEST_TIME_LIMIT_SECONDS : null;
+        Attempt attempt = new Attempt(userId, type, part, AttemptStatus.IN_PROGRESS, Instant.now(), timeLimitSeconds,
                 mockTestId, null);
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
@@ -176,13 +176,13 @@ public class AttemptsService {
     private AttemptResponse startMistakePractice(Long userId, String part) {
         String partFilter = part == null || part.isBlank() ? null : part;
         Attempt existing = attemptRepository
-                .findFirstByUserIdAndTypeAndPartAndStatus(userId, "MISTAKE_PRACTICE", partFilter, Attempt.STATUS_IN_PROGRESS)
+                .findFirstByUserIdAndTypeAndPartAndStatus(userId, AttemptType.MISTAKE_PRACTICE, partFilter, AttemptStatus.IN_PROGRESS)
                 .orElse(null);
         if (existing != null) return AttemptResponse.from(existing);
 
         List<Long> ids = mistakeService.practiceQuestionIds(userId, partFilter, MISTAKE_PRACTICE_SIZE);
         if (ids.isEmpty()) throw new PartHasNoQuestionsException();
-        Attempt attempt = new Attempt(userId, "MISTAKE_PRACTICE", partFilter, Attempt.STATUS_IN_PROGRESS, Instant.now());
+        Attempt attempt = new Attempt(userId, AttemptType.MISTAKE_PRACTICE, partFilter, AttemptStatus.IN_PROGRESS, Instant.now());
         attempt.setQuestionIds(ids.stream().map(String::valueOf).collect(java.util.stream.Collectors.joining(",")));
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
@@ -202,7 +202,7 @@ public class AttemptsService {
 
         String selectedKey = String.join(",", selected);
         Attempt existing = attemptRepository.findFirstByUserIdAndTestIdAndSelectedPartsAndStatus(
-                userId, test.getId(), selectedKey, Attempt.STATUS_IN_PROGRESS).orElse(null);
+                userId, test.getId(), selectedKey, AttemptStatus.IN_PROGRESS).orElse(null);
         existing = resumable(userId, existing);
         if (existing != null) return AttemptResponse.from(existing);
 
@@ -217,7 +217,7 @@ public class AttemptsService {
 
         int durationSeconds = availableParts.stream().filter(part -> selected.contains(part.getPart()))
                 .mapToInt(TestPart::getDurationSeconds).sum();
-        Attempt attempt = new Attempt(userId, "TEST", null, Attempt.STATUS_IN_PROGRESS, Instant.now(),
+        Attempt attempt = new Attempt(userId, AttemptType.TEST, null, AttemptStatus.IN_PROGRESS, Instant.now(),
                 durationSeconds, test.getId(), selectedKey);
         return AttemptResponse.from(attemptRepository.save(attempt));
     }
@@ -244,7 +244,7 @@ public class AttemptsService {
         if (!attempt.getUserId().equals(userId)) {
             throw new AttemptAccessDeniedException();
         }
-        if (!Attempt.STATUS_IN_PROGRESS.equals(attempt.getStatus())) {
+        if (attempt.getStatus() != AttemptStatus.IN_PROGRESS) {
             throw new AttemptNotInProgressException();
         }
         // The mock-test deadline is enforced by the server, not only the UI.
@@ -257,17 +257,17 @@ public class AttemptsService {
                 .orElseThrow(InvalidAnswerException::new);
         // Finding R8: a MOCK_TEST attempt with a Test accepts only that Test's questions. An attempt started
         // before R8 has no Test and keeps the old whole-bank behavior.
-        boolean belongsToAttempt = ("MOCK_TEST".equals(attempt.getType())
+        boolean belongsToAttempt = (attempt.getType() == AttemptType.MOCK_TEST
                     && (attempt.getTestId() == null
                         || testQuestionRepository.existsByTestIdAndQuestionId(attempt.getTestId(), questionId)))
-                || ("PART_PRACTICE".equals(attempt.getType())
+                || (attempt.getType() == AttemptType.PART_PRACTICE
                     && attempt.getPart() != null && attempt.getPart().equals(question.getPart())
                     && questionRepository.findPracticeSetByPart(attempt.getPart()).stream()
                         .anyMatch(item -> item.getId().equals(questionId)))
-                || ("TEST".equals(attempt.getType()) && attempt.getTestId() != null
+                || (attempt.getType() == AttemptType.TEST && attempt.getTestId() != null
                     && selectedParts(attempt).contains(question.getPart())
                     && testQuestionRepository.existsByTestIdAndQuestionId(attempt.getTestId(), questionId))
-                || ("MISTAKE_PRACTICE".equals(attempt.getType())
+                || (attempt.getType() == AttemptType.MISTAKE_PRACTICE
                     && AttemptGradingService.parseQuestionIds(attempt).contains(questionId));
         if (!belongsToAttempt || !QuestionView.from(question).options().contains(request.getChosenOption())) {
             throw new InvalidAnswerException();
@@ -313,12 +313,12 @@ public class AttemptsService {
     /** A TEST, or a MOCK_TEST started since R8, takes its questions from a Test. */
     private boolean isTestBased(Attempt attempt) {
         return attempt.getTestId() != null
-                && ("TEST".equals(attempt.getType()) || "MOCK_TEST".equals(attempt.getType()));
+                && (attempt.getType() == AttemptType.TEST || attempt.getType() == AttemptType.MOCK_TEST);
     }
 
     /** A MOCK_TEST covers every Part of its Test; a TEST covers only the Parts the learner selected. */
     private boolean inSelectedParts(Attempt attempt, String part) {
-        return "MOCK_TEST".equals(attempt.getType()) || selectedParts(attempt).contains(part);
+        return attempt.getType() == AttemptType.MOCK_TEST || selectedParts(attempt).contains(part);
     }
 
     private List<String> selectedParts(Attempt attempt) {
@@ -369,7 +369,7 @@ public class AttemptsService {
         // questions are the whole bank (same "whatever grading uses, the
         // detail view shows" precedent, extended to MOCK_TEST now that it
         // has a real assigned question set too — approved S11 decision #1).
-        boolean revealAnswers = Attempt.STATUS_SUBMITTED.equals(attempt.getStatus());
+        boolean revealAnswers = attempt.getStatus() == AttemptStatus.SUBMITTED;
         List<QuestionView> questions;
         if (isTestBased(attempt)) {
             List<TestQuestion> links = testQuestionRepository.findByTestIdOrderBySortOrderAsc(attempt.getTestId());
@@ -385,13 +385,13 @@ public class AttemptsService {
                     .filter(java.util.Objects::nonNull).toList()).forEach(group -> groups.put(group.getId(), group));
             questions = selectedLinks.stream().map(link -> QuestionView.from(byId.get(link.getQuestionId()),
                     link.getGroupId() == null ? null : groups.get(link.getGroupId()), revealAnswers)).toList();
-        } else if ("PART_PRACTICE".equals(attempt.getType()) && attempt.getPart() != null) {
+        } else if (attempt.getType() == AttemptType.PART_PRACTICE && attempt.getPart() != null) {
             // Luyện theo Part dùng cùng bộ câu với phần chấm điểm; câu thuộc đề kèm nhóm để có ảnh/audio/đoạn văn chung.
             questions = viewsWithGroups(questionRepository.findPracticeSetByPart(attempt.getPart()), revealAnswers);
-        } else if ("MISTAKE_PRACTICE".equals(attempt.getType())) {
+        } else if (attempt.getType() == AttemptType.MISTAKE_PRACTICE) {
             questions = viewsWithGroups(attemptGradingService.assignedQuestions(attempt), revealAnswers);
         } else {
-            List<Question> assignedQuestions = "MOCK_TEST".equals(attempt.getType())
+            List<Question> assignedQuestions = attempt.getType() == AttemptType.MOCK_TEST
                     ? questionRepository.findAllByOrderByIdAsc() : List.of();
             questions = assignedQuestions.stream().map(question -> QuestionView.from(question, revealAnswers)).toList();
         }
@@ -430,7 +430,7 @@ public class AttemptsService {
         if (!attempt.getUserId().equals(userId)) {
             throw new AttemptAccessDeniedException();
         }
-        if (!Attempt.STATUS_SUBMITTED.equals(attempt.getStatus())) {
+        if (attempt.getStatus() != AttemptStatus.SUBMITTED) {
             throw new AttemptNotSubmittedException();
         }
         return SubmitAttemptResponse.from(attempt, answerRepository.findByAttemptId(attemptId));
@@ -490,7 +490,7 @@ public class AttemptsService {
         if (!attempt.getUserId().equals(userId)) {
             throw new AttemptAccessDeniedException();
         }
-        if (!Attempt.STATUS_SUBMITTED.equals(attempt.getStatus())) {
+        if (attempt.getStatus() != AttemptStatus.SUBMITTED) {
             throw new ExplanationRetryNotAllowedException(
                     "Explanations can only be retried once the attempt has been submitted.");
         }
@@ -547,7 +547,7 @@ public class AttemptsService {
      */
     @Transactional(readOnly = true)
     public List<AttemptSummaryResponse> listHistory(Long userId) {
-        return attemptRepository.findByUserIdAndStatusOrderByStartedAtDesc(userId, Attempt.STATUS_SUBMITTED)
+        return attemptRepository.findByUserIdAndStatusOrderByStartedAtDesc(userId, AttemptStatus.SUBMITTED)
                 .stream()
                 .map(AttemptSummaryResponse::from)
                 .toList();

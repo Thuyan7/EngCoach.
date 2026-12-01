@@ -27,9 +27,9 @@ public record AttemptSummaryResponse(
     public static AttemptSummaryResponse from(Attempt attempt) {
         return new AttemptSummaryResponse(
                 attempt.getId(),
-                attempt.getType(),
+                attempt.getType().name(),
                 attempt.getPart(),
-                attempt.getStatus(),
+                attempt.getStatus().name(),
                 attempt.getScore(),
                 attempt.getTotalQuestions(),
                 attempt.getStartedAt(),

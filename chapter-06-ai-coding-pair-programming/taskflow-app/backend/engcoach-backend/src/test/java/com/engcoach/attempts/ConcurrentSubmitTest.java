@@ -46,8 +46,8 @@ class ConcurrentSubmitTest {
     @Test
     void twoSimultaneousSubmits_gradeTheAttemptOnlyOnce() throws Exception {
         Long userId = 920001L;
-        Attempt attempt = attemptRepository.save(new Attempt(userId, "PART_PRACTICE", "Part 5",
-                Attempt.STATUS_IN_PROGRESS, Instant.now()));
+        Attempt attempt = attemptRepository.save(new Attempt(userId, AttemptType.PART_PRACTICE, "Part 5",
+                AttemptStatus.IN_PROGRESS, Instant.now()));
 
         CyclicBarrier bothHaveRead = new CyclicBarrier(2);
         AtomicInteger lookups = new AtomicInteger();

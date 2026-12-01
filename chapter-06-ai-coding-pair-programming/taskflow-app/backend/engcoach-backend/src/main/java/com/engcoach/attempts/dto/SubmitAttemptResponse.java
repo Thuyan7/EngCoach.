@@ -42,7 +42,7 @@ public record SubmitAttemptResponse(
     public static SubmitAttemptResponse from(Attempt attempt, List<Answer> answers) {
         return new SubmitAttemptResponse(
                 attempt.getId(),
-                attempt.getStatus(),
+                attempt.getStatus().name(),
                 attempt.getScore(),
                 attempt.getTotalQuestions(),
                 answers.stream().map(GradedAnswer::from).toList()

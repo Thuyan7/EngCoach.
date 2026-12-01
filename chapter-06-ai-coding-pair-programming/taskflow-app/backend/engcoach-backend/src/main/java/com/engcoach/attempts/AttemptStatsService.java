@@ -46,7 +46,7 @@ public class AttemptStatsService {
         if (!attempt.getUserId().equals(userId)) {
             throw new AttemptAccessDeniedException();
         }
-        if (!Attempt.STATUS_SUBMITTED.equals(attempt.getStatus())) {
+        if (attempt.getStatus() != AttemptStatus.SUBMITTED) {
             return new AttemptScoreResponse(List.of(), new Estimate(null, null, null));
         }
         List<PartResult> results = partResults(attempt);
@@ -56,7 +56,7 @@ public class AttemptStatsService {
     @Transactional(readOnly = true)
     public PartStatsResponse statsOfUser(Long userId) {
         List<Attempt> attempts = attemptRepository
-                .findByUserIdAndStatusOrderByStartedAtDesc(userId, Attempt.STATUS_SUBMITTED);
+                .findByUserIdAndStatusOrderByStartedAtDesc(userId, AttemptStatus.SUBMITTED);
         Map<String, int[]> sums = new TreeMap<>();   // Part -> {đúng, tổng}
         Estimate latest = null;
         for (Attempt attempt : attempts) {

@@ -49,7 +49,7 @@ public class MistakeService {
     /** Latest graded answer per question, newest attempt first: question id -> answer. */
     private Map<Long, Answer> latestAnswers(Long userId, Map<Long, Attempt> attemptOfAnswer) {
         List<Attempt> attempts = attemptRepository
-                .findByUserIdAndStatusOrderByStartedAtDesc(userId, Attempt.STATUS_SUBMITTED);
+                .findByUserIdAndStatusOrderByStartedAtDesc(userId, AttemptStatus.SUBMITTED);
 
         // attempts are newest first, so the first answer seen for a question wins
         Map<Long, Answer> latest = new LinkedHashMap<>();

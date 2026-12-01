@@ -20,10 +20,10 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
      * (one in-progress mock test per user at a time).
      */
     Optional<Attempt> findFirstByUserIdAndTypeAndPartAndStatus(
-            Long userId, String type, String part, String status);
+            Long userId, AttemptType type, String part, AttemptStatus status);
 
     Optional<Attempt> findFirstByUserIdAndTestIdAndSelectedPartsAndStatus(
-            Long userId, Long testId, String selectedParts, String status);
+            Long userId, Long testId, String selectedParts, AttemptStatus status);
 
     /**
      * S10a: backs {@code GET /attempts} (history). Approved decision #1:
@@ -33,7 +33,7 @@ public interface AttemptRepository extends JpaRepository<Attempt, Long> {
      * decision #2: most-recent-first, ordered by {@code startedAt} since
      * no separate "submitted at" timestamp exists on {@code Attempt}.
      */
-    List<Attempt> findByUserIdAndStatusOrderByStartedAtDesc(Long userId, String status);
+    List<Attempt> findByUserIdAndStatusOrderByStartedAtDesc(Long userId, AttemptStatus status);
 
     /** Every attempt of a user, in any status; used for the study streak and daily goal. */
     List<Attempt> findByUserId(Long userId);

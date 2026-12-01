@@ -71,7 +71,7 @@ public class AttemptGradingService {
             throw new AttemptAccessDeniedException();
         }
 
-        if (Attempt.STATUS_SUBMITTED.equals(attempt.getStatus())) {
+        if (attempt.getStatus() == AttemptStatus.SUBMITTED) {
             return new GradingResult(attempt, answerRepository.findByAttemptId(attemptId), false);
         }
 
@@ -141,12 +141,12 @@ public class AttemptGradingService {
 
     /** Bộ câu được giao cho bài làm: dùng chung cho chấm điểm và thống kê theo Part. */
     public List<Question> assignedQuestions(Attempt attempt) {
-        if ("PART_PRACTICE".equals(attempt.getType())) {
+        if (attempt.getType() == AttemptType.PART_PRACTICE) {
             return questionRepository.findPracticeSetByPart(attempt.getPart());
         }
         // Finding R8: a MOCK_TEST with a Test covers every question of that Test (all Parts).
-        if (("TEST".equals(attempt.getType()) || "MOCK_TEST".equals(attempt.getType())) && attempt.getTestId() != null) {
-            boolean allParts = "MOCK_TEST".equals(attempt.getType());
+        if ((attempt.getType() == AttemptType.TEST || attempt.getType() == AttemptType.MOCK_TEST) && attempt.getTestId() != null) {
+            boolean allParts = attempt.getType() == AttemptType.MOCK_TEST;
             List<Long> ids = testQuestionRepository.findByTestIdOrderBySortOrderAsc(attempt.getTestId()).stream()
                     .map(TestQuestion::getQuestionId).toList();
             List<String> selected = attempt.getSelectedParts() == null ? List.of()
@@ -154,7 +154,7 @@ public class AttemptGradingService {
             return questionRepository.findAllById(ids).stream()
                     .filter(question -> allParts || selected.contains(question.getPart())).toList();
         }
-        if ("MISTAKE_PRACTICE".equals(attempt.getType())) {
+        if (attempt.getType() == AttemptType.MISTAKE_PRACTICE) {
             List<Long> ids = parseQuestionIds(attempt);
             Map<Long, Question> byId = new HashMap<>();
             questionRepository.findAllById(ids).forEach(question -> byId.put(question.getId(), question));

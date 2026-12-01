@@ -27,9 +27,9 @@ public record AttemptResponse(
     public static AttemptResponse from(Attempt attempt) {
         return new AttemptResponse(
                 attempt.getId(),
-                attempt.getType(),
+                attempt.getType().name(),
                 attempt.getPart(),
-                attempt.getStatus(),
+                attempt.getStatus().name(),
                 attempt.getStartedAt(),
                 attempt.getTestId(),
                 splitParts(attempt.getSelectedParts())

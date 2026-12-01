@@ -3,6 +3,8 @@ package com.engcoach.streak;
 import com.engcoach.attempts.Answer;
 import com.engcoach.attempts.AnswerRepository;
 import com.engcoach.attempts.Attempt;
+import com.engcoach.attempts.AttemptStatus;
+import com.engcoach.attempts.AttemptType;
 import com.engcoach.attempts.AttemptRepository;
 import com.engcoach.auth.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -55,8 +57,8 @@ class StreakQueryCountTest {
 
     private void addAttemptsWithOneAnswerEach(Long userId, int count, long questionIdBase) {
         for (int i = 0; i < count; i++) {
-            Attempt attempt = attemptRepository.save(new Attempt(userId, "PART_PRACTICE", "Part 5",
-                    Attempt.STATUS_SUBMITTED, Instant.now()));
+            Attempt attempt = attemptRepository.save(new Attempt(userId, AttemptType.PART_PRACTICE, "Part 5",
+                    AttemptStatus.SUBMITTED, Instant.now()));
             Answer answer = new Answer(attempt.getId(), questionIdBase + i, "A");
             answer.setAnsweredAt(Instant.now());
             answerRepository.save(answer);

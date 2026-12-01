@@ -2,11 +2,16 @@ package com.engcoach.attempts;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
@@ -21,7 +26,7 @@ import java.time.Instant;
  * plain string ("IN_PROGRESS") for now, per the approved S6a design
  * decision — no enum yet, since "SUBMITTED" only appears at S8a and
  * introducing an enum for a single current value is premature. (S8a does
- * add the second value, {@link #STATUS_SUBMITTED}, but still as a plain
+ * add the second value, {@link AttemptStatus#SUBMITTED}, but still as a plain
  * string — two concrete values still doesn't justify an enum on its own,
  * and changing representation is a larger, separate decision.)
  * {@code timeLimitSeconds} is mapped here because it's part of the
@@ -52,9 +57,6 @@ import java.time.Instant;
 @Table(name = "attempts", indexes = @Index(name = "idx_attempts_user_status", columnList = "user_id, status"))
 public class Attempt {
 
-    public static final String STATUS_IN_PROGRESS = "IN_PROGRESS";
-    public static final String STATUS_SUBMITTED = "SUBMITTED";
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -62,14 +64,19 @@ public class Attempt {
     @Column(name = "user_id", nullable = false)
     private Long userId;
 
+    // P1: stored as the enum name in a plain varchar column (not a database ENUM), the same text as before.
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
-    private String type;
+    private AttemptType type;
 
     @Column
     private String part;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
     @Column(nullable = false)
-    private String status;
+    private AttemptStatus status;
 
     @Column(name = "started_at", nullable = false)
     private Instant startedAt;
@@ -100,7 +107,7 @@ public class Attempt {
         // required by JPA
     }
 
-    public Attempt(Long userId, String type, String part, String status, Instant startedAt) {
+    public Attempt(Long userId, AttemptType type, String part, AttemptStatus status, Instant startedAt) {
         this(userId, type, part, status, startedAt, null);
     }
 
@@ -111,12 +118,12 @@ public class Attempt {
      * delegates here with {@code null} (untimed) — unchanged behavior for
      * every existing caller.
      */
-    public Attempt(Long userId, String type, String part, String status, Instant startedAt,
+    public Attempt(Long userId, AttemptType type, String part, AttemptStatus status, Instant startedAt,
                    Integer timeLimitSeconds) {
         this(userId, type, part, status, startedAt, timeLimitSeconds, null, null);
     }
 
-    public Attempt(Long userId, String type, String part, String status, Instant startedAt,
+    public Attempt(Long userId, AttemptType type, String part, AttemptStatus status, Instant startedAt,
                    Integer timeLimitSeconds, Long testId, String selectedParts) {
         this.userId = userId;
         this.type = type;
@@ -145,7 +152,7 @@ public class Attempt {
         return userId;
     }
 
-    public String getType() {
+    public AttemptType getType() {
         return type;
     }
 
@@ -153,7 +160,7 @@ public class Attempt {
         return part;
     }
 
-    public String getStatus() {
+    public AttemptStatus getStatus() {
         return status;
     }
 
@@ -183,14 +190,14 @@ public class Attempt {
 
     /**
      * S8a: records the one-time grading result and flips
-     * {@code status} to {@link #STATUS_SUBMITTED}. Package-private — only
+     * {@code status} to {@link AttemptStatus#SUBMITTED}. Package-private — only
      * {@link AttemptsService#submitAttempt} calls this, exactly once per
      * attempt (approved decision #4: a later submit call short-circuits in
      * the service before ever reaching here, so this method itself doesn't
      * need to guard against being called twice).
      */
     void markSubmitted(int score, int totalQuestions) {
-        this.status = STATUS_SUBMITTED;
+        this.status = AttemptStatus.SUBMITTED;
         this.score = score;
         this.totalQuestions = totalQuestions;
     }
