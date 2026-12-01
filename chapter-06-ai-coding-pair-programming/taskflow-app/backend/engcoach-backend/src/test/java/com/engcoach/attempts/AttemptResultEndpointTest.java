@@ -90,7 +90,7 @@ class AttemptResultEndpointTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.type").value(BASE + "attempt-not-submitted"));
 
-        assertEquals(Attempt.STATUS_IN_PROGRESS, attemptRepository.findById(attemptId).orElseThrow().getStatus());
+        assertEquals(AttemptStatus.IN_PROGRESS, attemptRepository.findById(attemptId).orElseThrow().getStatus());
     }
 
     @Test

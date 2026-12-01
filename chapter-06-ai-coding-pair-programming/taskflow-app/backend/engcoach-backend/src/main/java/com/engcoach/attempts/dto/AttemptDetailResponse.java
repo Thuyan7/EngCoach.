@@ -43,9 +43,9 @@ public record AttemptDetailResponse(
                                               List<QuestionView> questions) {
         return new AttemptDetailResponse(
                 attempt.getId(),
-                attempt.getType(),
+                attempt.getType().name(),
                 attempt.getPart(),
-                attempt.getStatus(),
+                attempt.getStatus().name(),
                 attempt.getStartedAt(),
                 remainingSeconds,
                 attempt.getTestId(),
