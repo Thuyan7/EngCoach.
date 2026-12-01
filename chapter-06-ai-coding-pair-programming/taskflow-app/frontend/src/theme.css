@@ -263,6 +263,12 @@ img,svg{max-width:100%;}
 .timer-ring-track{stroke:var(--border);}
 .timer-ring-value{stroke:var(--primary);}
 .timer-digits{color:var(--primary-ink);}
+/* The base rules above load after styles.css and would hide its state rules, so the timer
+   states are repeated here: amber under 5 minutes, red under 1 minute (design brief section 3). */
+.timer-ring-value--warning{stroke:var(--warning);}
+.timer-ring-value--danger{stroke:var(--danger);}
+.timer-digits--warning{color:var(--warning);}
+.timer-digits--danger{color:var(--danger);}
 .timer-label{color:var(--ink-soft);}
 .question-media-image,.mistake-image{border-radius:12px;}
 

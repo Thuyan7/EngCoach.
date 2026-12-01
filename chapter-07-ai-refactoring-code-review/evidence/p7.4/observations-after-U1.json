@@ -1,0 +1,14 @@
+{
+  "normal": {
+    "digits": "rgb(17, 105, 59)",
+    "ring": "rgb(30, 158, 87)"
+  },
+  "warning": {
+    "digits": "rgb(138, 83, 0)",
+    "ring": "rgb(138, 83, 0)"
+  },
+  "danger": {
+    "digits": "rgb(166, 38, 38)",
+    "ring": "rgb(166, 38, 38)"
+  }
+}
