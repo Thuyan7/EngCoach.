@@ -59,8 +59,23 @@ public class AttemptStatsService {
                 .findByUserIdAndStatusOrderByStartedAtDesc(userId, AttemptStatus.SUBMITTED);
         Map<String, int[]> sums = new TreeMap<>();   // Part -> {đúng, tổng}
         Estimate latest = null;
+        // Fixed number of queries however many attempts there are (follow-up to R9): the answers of every attempt
+        // come in one query, and attempts with the same set of questions share one question query.
+        Map<Long, List<Answer>> answersByAttempt = new HashMap<>();
+        if (!attempts.isEmpty()) {
+            answerRepository.findByAttemptIdIn(attempts.stream().map(Attempt::getId).toList())
+                    .forEach(answer -> answersByAttempt.computeIfAbsent(answer.getAttemptId(), id -> new ArrayList<>())
+                            .add(answer));
+        }
+        Map<String, List<Question>> assignedBySet = new HashMap<>();
         for (Attempt attempt : attempts) {
-            List<PartResult> results = partResults(attempt);
+            List<Question> assigned = assignedBySet.get(assignedSetKey(attempt));
+            if (assigned == null) {
+                assigned = attemptGradingService.assignedQuestions(attempt);
+                assignedBySet.put(assignedSetKey(attempt), assigned);
+            }
+            List<PartResult> results = partResults(attempt, assigned,
+                    answersByAttempt.getOrDefault(attempt.getId(), List.of()));
             for (PartResult result : results) {
                 int[] sum = sums.computeIfAbsent(result.part(), key -> new int[2]);
                 sum[0] += result.correct();
@@ -81,9 +96,28 @@ public class AttemptStatsService {
 
     /** Điểm theo từng Part của một bài đã nộp, theo thứ tự Part. */
     List<PartResult> partResults(Attempt attempt) {
-        List<Question> assigned = attemptGradingService.assignedQuestions(attempt);
+        return partResults(attempt, attemptGradingService.assignedQuestions(attempt),
+                answerRepository.findByAttemptId(attempt.getId()));
+    }
+
+    /**
+     * Attempts that are given the same questions share them: a Part practice by its Part, a Test or mock test by
+     * the Test and the chosen Parts. Any other attempt (mistake practice) is its own set.
+     */
+    private static String assignedSetKey(Attempt attempt) {
+        if (attempt.getType() == AttemptType.PART_PRACTICE) {
+            return "PART|" + attempt.getPart();
+        }
+        if ((attempt.getType() == AttemptType.TEST || attempt.getType() == AttemptType.MOCK_TEST)
+                && attempt.getTestId() != null) {
+            return attempt.getType() + "|" + attempt.getTestId() + "|" + attempt.getSelectedParts();
+        }
+        return "ATTEMPT|" + attempt.getId();
+    }
+
+    private List<PartResult> partResults(Attempt attempt, List<Question> assigned, List<Answer> answers) {
         Set<Long> correctIds = new HashSet<>();
-        for (Answer answer : answerRepository.findByAttemptId(attempt.getId())) {
+        for (Answer answer : answers) {
             if (Boolean.TRUE.equals(answer.getIsCorrect())) {
                 correctIds.add(answer.getQuestionId());
             }
