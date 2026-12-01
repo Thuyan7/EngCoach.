@@ -644,7 +644,7 @@ export default function TestPage() {
                 <button type="button" className="btn btn-secondary" onClick={() => setSubmitState({ status: "idle" })}>
                   Keep working
                 </button>
-                <button type="button" className="btn btn-primary" onClick={submit}>
+                <button type="button" className="btn btn-primary" onClick={() => submit()}>
                   Submit anyway
                 </button>
               </div>
