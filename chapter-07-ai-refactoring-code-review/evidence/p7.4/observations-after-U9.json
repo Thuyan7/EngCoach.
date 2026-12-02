@@ -1,0 +1,5 @@
+{
+  "afterSubmitFocus": "BUTTON:Keep working",
+  "afterKeepWorkingFocus": "BUTTON:Submit for grading",
+  "reopenedFocus": "BUTTON:Keep working"
+}

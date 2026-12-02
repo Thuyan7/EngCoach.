@@ -208,6 +208,20 @@ export default function TestPage() {
   const submissionLock = useRef(false);
   const autoSubmitTriggered = useRef(false);
   const unmounted = useRef(false);
+  const keepWorkingRef = useRef(null);
+  const submitButtonRef = useRef(null);
+  const wasConfirming = useRef(false);
+  // Keyboard focus: the Submit button is replaced by the confirmation, so move focus into it,
+  // and put it back on the Submit button when the confirmation closes by Keep working.
+  useEffect(() => {
+    if (submitState.status === "confirming") {
+      wasConfirming.current = true;
+      if (keepWorkingRef.current) keepWorkingRef.current.focus();
+    } else if (wasConfirming.current) {
+      wasConfirming.current = false;
+      if (submitState.status === "idle" && submitButtonRef.current) submitButtonRef.current.focus();
+    }
+  }, [submitState.status]);
   useEffect(() => {
     unmounted.current = false;
     return () => { unmounted.current = true; };
@@ -641,7 +655,7 @@ export default function TestPage() {
                 {questions.length - answeredCount === 1 ? "" : "s"}. They will be marked incorrect.
               </p>
               <div className="q-actions">
-                <button type="button" className="btn btn-secondary" onClick={() => setSubmitState({ status: "idle" })}>
+                <button type="button" className="btn btn-secondary" ref={keepWorkingRef} onClick={() => setSubmitState({ status: "idle" })}>
                   Keep working
                 </button>
                 <button type="button" className="btn btn-primary" onClick={() => submit()}>
@@ -669,6 +683,7 @@ export default function TestPage() {
             <button
               type="button"
               className="btn btn-primary"
+              ref={submitButtonRef}
               disabled={submitState.status === "grading"}
               onClick={startSubmit}
             >
