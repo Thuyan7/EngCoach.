@@ -259,7 +259,7 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 | ID | Severity | Release impact | Title | Decision |
 |----|----------|----------------|-------|----------|
 | U1 | high | blocks release | Timer never turns amber or red | accepted, closed in P7.4 |
-| U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, fix in P7.4 |
+| U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, closed in P7.4 |
 | U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | accepted, fix in P7.4 |
 | U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, fix in P7.4 |
 | U5 | medium | can defer | Dashboard misses parts of the approved component contract | deferred |
@@ -284,10 +284,12 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 #### U2 - Keyboard focus is invisible on several controls (blocks release)
 
 - Approved: brief section 7, full keyboard operation for taking a test; WCAG 2.4.7.
-- Observed: pressing Tab onto "Log out", the theme toggle and question navigator buttons 2 to 5 matches `:focus-visible` but draws nothing (`box-shadow: none`, `outline: none`). Links, option radios, Next, Submit and Question 1 do show a ring. Question 1 only shows one because of its current-step style.
+- Observed: pressing Tab onto "Log out", the theme toggle and question navigator buttons 2 to 5 matches `:focus-visible` but draws nothing (`box-shadow: none`, `outline: none`). Links and option radios do show a ring. Correction made during the fix (2026-12-01): the first pass wrongly counted any box-shadow as a ring; re-measured, "Next" and "Submit for grading" were also hidden (only a soft 5% drop shadow), and Question 1 showed only its green current-step shadow, not a focus ring.
 - Cause (static reading): `theme.css` sets the focus ring as `:focus-visible{outline:none;box-shadow:var(--focus)}`, and later component rules (`.header-signout,.theme-toggle{box-shadow:none}`, the question-dot rules) override `box-shadow` with the same specificity.
 - Evidence: `54-focus-logout.png`, `54-focus-themetoggle.png`, `54-focus-qdot2.png`, `54-focus-qdot1.png` (for contrast), `observations-focus-states.json`, tab order in `observations-keyboard-narrow.json` (key `testTabOrder`, entries marked `ring=false`).
 - What works: answering by keyboard (arrow keys then Space) selected the option, and Next, Submit and the confirm buttons are reachable (`50-keyboard-test-answer-focus.png`, `51-keyboard-focus-ring-option.png`, `52-keyboard-submit-confirm.png`).
+
+- Closure (P7.4, 2026-12-01, PR #45): one rule appended at the end of `theme.css` (`:is(a,button,input,select,textarea,summary,[tabindex]):focus-visible`, plus `.q-dot` and `.q-dot[aria-current="step"]`) sets `box-shadow:var(--focus)`. It is more specific than any single-class component rule and comes last, so the existing ring token is restored; no new visual style. Regression test `focusVisible.test.jsx` (7 cases, red on CI before, green after). Real-browser measurement after the fix: Log out, theme toggle, Next, Submit, Question 1 and Question 2 all show `rgba(47,125,225,0.35) 0 0 0 3px`. Before/after evidence: `54-focus-*.png` and `before-U2-focus-*.png` against `after-U2-focus-*.png`, `observations-before-U2-focus.json`, `observations-after-U2-focus.json`. Residual point, not changed: the ring is a 35% blue halo, whose contrast against the page background is low (estimated under 3:1, not measured); open as a new finding if the owner wants a stronger ring.
 
 #### U3 - Primary colour is green, not the approved Blue Trust (blocks release)
 
