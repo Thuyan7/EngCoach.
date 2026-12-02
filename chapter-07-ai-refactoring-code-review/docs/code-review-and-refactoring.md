@@ -266,7 +266,7 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 | U6 | low | can defer | No cue that the data belongs to the signed-in user | deferred |
 | U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred, then accepted by the owner on 2026-12-02 and closed in P7.4 |
 | U8 | low | can defer | Narrow view: clipped nav link, small targets, 10 px labels | deferred |
-| U9 | low | can defer | Focus is lost after "Submit for grading" | deferred |
+| U9 | low | can defer | Focus is lost after "Submit for grading" | deferred, then accepted by the owner on 2026-12-02 and closed in P7.4 |
 | U10 | low | can defer | Dark mode and theme toggle are not in the approved design | accepted as an addition, no code change |
 
 #### U1 - Timer never turns amber or red (blocks release)
@@ -345,6 +345,8 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 
 - Observed: pressing Enter on "Submit for grading" shows the confirm group ("You have 4 unanswered questions...") but `document.activeElement` becomes `BODY`, so a keyboard user must tab again from the page top to reach "Keep working" or "Submit anyway". The journey is still possible, only inefficient.
 - Evidence: `52-keyboard-submit-confirm.png`, `observations-keyboard-narrow.json` (key `afterSubmitFocus`).
+
+- Closure (P7.4, 2026-12-02, PR #53): behaviour change approved by the owner. When the unanswered-questions confirmation appears, focus moves to its first button, "Keep working" (the safe choice, so a stray Enter does not submit). After "Keep working", focus returns to "Submit for grading". Nothing changes on first render, and the confirmation is shown only when questions are unanswered, so the all-answered path is untouched. Implemented with two refs and one effect in `TestPage.jsx`. Regression test `TestPageSubmitFocus.test.jsx` (3 cases; 2 red on CI before, green after; the third guards that focus is not stolen on first render). Real-browser check by keyboard: Enter on Submit gives focus `Keep working`, Enter again gives `Submit for grading`, Enter again gives `Keep working` (`observations-after-U9.json`, `after-U9-confirm-focus.png`; before: `52-keyboard-submit-confirm.png`, focus on BODY). Not covered: screen reader announcement of the group label.
 
 #### U10 - Dark mode and theme toggle are not in the approved design (can defer)
 
