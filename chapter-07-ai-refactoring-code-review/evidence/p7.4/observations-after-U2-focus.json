@@ -1,0 +1,44 @@
+{
+  "logout": {
+    "label": "Log out",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "themetoggle": {
+    "label": "Switch to dark mode",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "next": {
+    "label": "Next",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "submit": {
+    "label": "Submit for grading",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "qdot2": {
+    "label": "Question 2",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "qdot1": {
+    "label": "Question 1",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  },
+  "navlink": {
+    "label": "Practice Tests",
+    "fv": true,
+    "boxShadow": "rgba(47, 125, 225, 0.35) 0px 0px 0px 3px",
+    "outline": "none"
+  }
+}

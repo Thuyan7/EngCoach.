@@ -569,3 +569,11 @@ kbd{display:inline-block;min-width:22px;padding:1px 6px;border:1px solid var(--b
   .word-form-row{grid-template-columns:1fr;}
   .word-form-row .btn{width:100%;}
 }
+
+/* ---------- Keyboard focus (kept last) ----------
+   Component rules above set box-shadow (none or a soft shadow) and would hide the focus ring
+   drawn by the generic :focus-visible rule near the top. These selectors are more specific than
+   any single-class rule and come last, so every control shows the ring when it has keyboard focus. */
+:is(a,button,input,select,textarea,summary,[tabindex]):focus-visible,
+.q-dot:focus-visible,
+.q-dot[aria-current="step"]:focus-visible{box-shadow:var(--focus);}
