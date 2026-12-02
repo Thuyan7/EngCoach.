@@ -1,0 +1,17 @@
+{
+  "loginButton": {
+    "bg": "rgb(22, 128, 73)",
+    "color": "rgb(255, 255, 255)",
+    "ratio": 4.98
+  },
+  "next": {
+    "bg": "rgb(22, 128, 73)",
+    "color": "rgb(255, 255, 255)",
+    "ratio": 4.98
+  },
+  "currentDot": {
+    "bg": "rgb(22, 128, 73)",
+    "color": "rgb(255, 255, 255)",
+    "ratio": 4.98
+  }
+}

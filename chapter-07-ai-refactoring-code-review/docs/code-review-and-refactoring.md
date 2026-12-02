@@ -260,8 +260,8 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 |----|----------|----------------|-------|----------|
 | U1 | high | blocks release | Timer never turns amber or red | accepted, closed in P7.4 |
 | U2 | high | blocks release | Keyboard focus is invisible on several controls | accepted, closed in P7.4 |
-| U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | accepted, fix in P7.4 |
-| U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, fix in P7.4 |
+| U3 | high | blocks release | Primary colour is green, not the approved Blue Trust | rejected, newer owner decision: keep the green palette |
+| U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, closed in P7.4 |
 | U5 | medium | can defer | Dashboard misses parts of the approved component contract | deferred |
 | U6 | low | can defer | No cue that the data belongs to the signed-in user | deferred |
 | U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred |
@@ -299,12 +299,16 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 - Why it blocks: it contradicts the approved direction on every screen. This also removes the reason Concept C was chosen (primary distinct from the amber and red timer states): with green as the primary, normal vs correct vs success cannot be told apart by colour.
 - Decision needed: the repository records no newer decision to adopt green. If the owner has made one, record it and reject this finding; otherwise the fix is a token change (`theme.css` `:root` and dark-mode token blocks) with no layout change.
 
+- Decision (owner, 2026-12-02): rejected. The owner chose to keep the green palette as a newer decision that supersedes the Blue Trust direction in `product-design.md`. No code change. Consequence for the design record: `product-design.md` section 3.2 (Concept C, Blue Trust) no longer matches the product; updating it is a separate documentation task. Side effects acknowledged: with green as the primary, the brief's separation of primary (blue) from positive signals (green) does not hold, and normal, correct and success states share one hue.
+
 #### U4 - White text on primary buttons is 3.45:1 (blocks release)
 
 - Approved: brief section 7 and WCAG 1.4.3 (4.5:1 for normal text; 14.5 px bold is not large text).
 - Observed: `.btn-primary` is white on `#1E9E57`, 3.45:1, on every primary action (Log in, Create account, Start full test, Next, Submit for grading, Back to Dashboard). The approved prototype primary `#1B5FA0` with white text measures 6.58:1.
 - Evidence: `observations-keyboard-narrow.json` (keys `primaryBtn`, `ratios`), `02-login-error.png`, `21-practice-in-progress.png`.
 - Relationship: resolved together with U3 if the primary token returns to the approved blue; otherwise it needs its own darker green.
+
+- Closure (P7.4, 2026-12-02, PR #46): the green palette stays (U3 decision). `theme.css` gains `--primary-solid:#168049` (hover `#127340`, press `#0F5C34`) for solid fills that carry white text; in dark mode it aliases the existing primary tokens, whose dark text was not affected. The token is applied to primary and green buttons, the Next and Submit buttons, the current question number, the active filter chips, the active vocabulary filter and the audio play button. White on `#168049` is 4.98:1 (was 3.45:1 on `#1E9E57`). Regression test `buttonContrast.test.jsx` (7 cases, red on CI before, green after). Real-browser measurement: login button, Next and current question number all `rgb(22,128,73)` with white text, 4.98:1 (`observations-after-U4.json`). Before/after evidence: `02-login-error.png` and `21-practice-in-progress.png` against `after-U4-login.png` and `after-U4-practice.png`. Not changed: the brand icon, links and headings still use the lighter `--primary` (graphics or text on light surfaces; see U7 for the secondary text contrast).
 
 #### U5 - Dashboard misses parts of the approved component contract (can defer)
 
