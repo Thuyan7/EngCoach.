@@ -374,3 +374,11 @@ Gaps to be honest about: Register loading, Forgot-password loading, mock-test au
 ### Next step
 
 Decisions are in the table above. Fix order for the accepted ones: U1 and U2 (small CSS diffs, one test each where the behaviour can be asserted), then U3 and U4 together as one token change, then the deferrable items. After each fix, before/after screenshots are stored as `evidence/p7.4/after-*.png`. The owner also confirms the final UI against the approved design.
+
+### P7.4 outcome (2026-12-02)
+
+- Fixed and merged: U1 (PR #44), U2 (PR #45), U4 (PR #46). Rejected: U3 (owner keeps the green palette; recorded in `product-design.md` section 6 and the design brief section 3, PRs #47 and #48). Kept without code change: U10.
+- Deferred, still open: U5, U6, U7, U8, U9. Two residual points noted in the U1 and U2 closures (contrast of the red timer at the pulse trough, low-contrast focus halo) are not findings yet.
+- Not covered in this pass: Register and Forgot-password loading states, mock-test auto-submit at 00:00, resuming a mock test, an empty Part, real backend data and latency.
+- Owner review: the project owner reviewed the final UI against the approved design on 2026-12-02.
+
