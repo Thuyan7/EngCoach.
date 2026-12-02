@@ -1,0 +1,44 @@
+{
+  "logout": {
+    "label": "Log out",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "themetoggle": {
+    "label": "Switch to dark mode",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "next": {
+    "label": "Next",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "submit": {
+    "label": "Submit for grading",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "qdot2": {
+    "label": "Question 2",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "qdot1": {
+    "label": "Question 1",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  },
+  "navlink": {
+    "label": "Practice Tests",
+    "fv": true,
+    "boxShadow": "rgb(255, 255, 255) 0px 0px 0px 2px, rgb(31, 111, 214) 0px 0px 0px 4px",
+    "outline": "none"
+  }
+}
