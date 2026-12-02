@@ -264,7 +264,7 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 | U4 | medium | blocks release | White text on primary buttons is 3.45:1 | accepted, closed in P7.4 |
 | U5 | medium | can defer | Dashboard misses parts of the approved component contract | deferred |
 | U6 | low | can defer | No cue that the data belongs to the signed-in user | deferred |
-| U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred |
+| U7 | low | can defer | Secondary text colour is 2.8:1 to 3.0:1 | deferred, then accepted by the owner on 2026-12-02 and closed in P7.4 |
 | U8 | low | can defer | Narrow view: clipped nav link, small targets, 10 px labels | deferred |
 | U9 | low | can defer | Focus is lost after "Submit for grading" | deferred |
 | U10 | low | can defer | Dark mode and theme toggle are not in the approved design | accepted as an addition, no code change |
@@ -332,6 +332,8 @@ Evidence paths are relative to this `chapter-07-ai-refactoring-code-review/` fol
 - Observed: `--ink-faint:#8A998D` on `#F5F8F4` is 2.79:1 and on white 2.99:1. It is used for the footer, the header tagline, "/ 990", "Oldest / Most recent" chart labels and section helper text (screenshots `10-dashboard-loaded.png`, `30-result-success.png`, `40-progress-loaded.png`).
 - Why it can defer: the text is supplementary, not part of a core task. It is still below WCAG AA 4.5:1, so the owner may prefer to accept it.
 - Evidence: `observations-keyboard-narrow.json` (key `ratios`).
+
+- Closure (P7.4, 2026-12-02, PR #52): `--ink-faint` changed from `#8A998D` to `#617065` in light mode (4.89:1 on the page background, 5.23:1 on white, 4.74:1 on the second card colour) and from `#74857A` to `#86978B` in dark mode (the old dark value gave 4.33:1 on cards and 3.95:1 on the second card colour; the new one gives at least 5.01:1). Token-only change, so the footer, tagline, helper text, chart axis labels and small stat labels are all fixed. The text stays lighter than `--ink-soft`, so the hierarchy is kept. Regression test `fadedTextContrast.test.jsx` (7 cases, 5 red on CI before, green after). Real-browser check: footer and tagline compute to `rgb(97,112,101)` (`observations-after-U7.json`, `after-U7-dashboard.png`, `after-U7-progress.png`; before: `10-dashboard-loaded.png`, `40-progress-loaded.png`). The placeholder colour in inputs also uses this token and now passes as well.
 
 #### U8 - Narrow view: clipped nav link, small targets, 10 px labels (can defer)
 

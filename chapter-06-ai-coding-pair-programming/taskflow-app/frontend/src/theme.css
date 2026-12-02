@@ -6,7 +6,7 @@
 :root{
   --bg:#F5F8F4; --surface:#FFFFFF; --surface-2:#F0F5EF; --surface-3:#E6EEE5;
   --border:#E1E8DF; --border-strong:#C9D4C7;
-  --ink:#16221A; --ink-soft:#56665A; --ink-faint:#8A998D;
+  --ink:#16221A; --ink-soft:#56665A; --ink-faint:#617065;
 
   --primary:#1E9E57; --primary-hover:#17884A; --primary-press:#127340; --primary-soft:#E4F5EA; --primary-ink:#11693B;
   --primary-solid:#168049; --primary-solid-hover:#127340; --primary-solid-press:#0F5C34; /* solid fills that carry white text: 4.98:1 */
@@ -32,7 +32,7 @@
 :root[data-theme="dark"]{
   --bg:#0E1410; --surface:#161F18; --surface-2:#1C2720; --surface-3:#243128;
   --border:#263429; --border-strong:#37483A;
-  --ink:#E8F0E9; --ink-soft:#A3B3A6; --ink-faint:#74857A;
+  --ink:#E8F0E9; --ink-soft:#A3B3A6; --ink-faint:#86978B;
 
   --primary:#38C877; --primary-hover:#4FD58B; --primary-press:#2DB06A; --primary-soft:#173324; --primary-ink:#7BE0A6;
   --primary-solid:var(--primary); --primary-solid-hover:var(--primary-hover); --primary-solid-press:var(--primary-press);
