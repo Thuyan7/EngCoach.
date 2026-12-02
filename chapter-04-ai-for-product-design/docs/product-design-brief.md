@@ -1,6 +1,6 @@
 # EngCoach — Product Design Brief
 
-**Status:** Approved
+**Status:** Approved (visual direction amended 2026-12-02, see section 3)
 **Source:** product-requirements.md (Approved), feature-specification.md (Approved)
 
 ## 1. Design Goal
@@ -13,9 +13,9 @@ Desktop-first. Primary usage is assumed to be laptop or PC, matching how TOEIC m
 
 ## 3. Visual Direction
 
-- Tone: calm, trustworthy. Blue as the primary color for actions and navigation; green reserved specifically for positive signals (score improvement, correct-answer emphasis), not used decoratively elsewhere.
+- Tone: calm, trustworthy. Green as the primary color for actions and navigation (amended 2026-12-02: originally blue as the primary color, with green reserved for positive signals such as score improvement and correct-answer emphasis; see product-design.md section 6). Green is therefore also the positive-signal color, so it is not used decoratively.
 - Typography: legible at small sizes, since this is a reading-heavy product (TOEIC passages, AI explanations).
-- Timer color rule: normal state uses the primary blue; the timer changes to an amber warning state under 5 minutes remaining, and a red danger state under 1 minute remaining. This rule applies to any mock-test countdown.
+- Timer color rule: normal state uses the primary color (green after the 2026-12-02 amendment, originally blue); the timer changes to an amber warning state under 5 minutes remaining, and a red danger state under 1 minute remaining. This rule applies to any mock-test countdown.
 
 ## 4. Core Screens
 
