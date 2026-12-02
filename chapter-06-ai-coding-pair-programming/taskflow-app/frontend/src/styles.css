@@ -325,7 +325,7 @@ button, input{font-family:inherit;}
   font-size:12px;
   text-align:center;
 }
-@keyframes timerPulse{0%,100%{opacity:1;}50%{opacity:.55;}}
+@keyframes timerPulse{0%,100%{opacity:1;}50%{opacity:.85;}} /* dimmest point keeps 4.5:1 text contrast */
 .timer-digits--danger{animation:timerPulse 1s ease-in-out infinite;}
 @media(max-width:600px){
   .mock-test-head{gap:12px;}
