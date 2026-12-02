@@ -1,6 +1,6 @@
 # EngCoach — Product Design Decision Record
 
-**Status:** Approved
+**Status:** Approved (amended 2026-12-02, see section 6)
 **Source:** product-design-brief.md (Approved)
 
 ## 1. Purpose
@@ -45,12 +45,31 @@ Rationale: Concept C is the only concept whose primary color is visually distinc
 | Item | Status |
 |---|---|
 | Concept exploration (3 concepts) | Complete |
-| Concept selection (Concept C) | Approved |
+| Concept selection (Concept C) | Approved, amended 2026-12-02 (section 6: green palette kept) |
 | Proficiency band scope (Dashboard only) | Approved |
 | Band marker formula | Deferred to Chapter 6 |
 
 ## 5. Approval
 
-**Design Decision Record Status: APPROVED**
+**Design Decision Record Status: APPROVED** (amended in section 6)
 
 This document, together with product-design-brief.md, is the canonical design direction for EngCoach going into P4.4 (interactive prototype).
+
+## 6. Amendment: green palette kept (2026-12-02)
+
+Decided by the project owner during the P7.4 UI/UX review (finding U3, `chapter-07-ai-refactoring-code-review/docs/code-review-and-refactoring.md`). The sections above are kept unchanged as the record of P4.3; this section supersedes them where they conflict.
+
+**Decision.** The product keeps the green palette that was built in Chapter 6, instead of Concept C (Blue Trust). Green is the primary colour for actions, navigation and brand.
+
+**What is implemented.**
+
+- Primary colour tokens are defined in `taskflow-app/frontend/src/theme.css`. The brand green is `--primary` (`#1E9E57`). Solid fills that carry white text use `--primary-solid` (`#168049`, 4.98:1 with white; added in P7.4 U4 because the brand green gave 3.45:1).
+- The timer colour rule is unchanged in structure: normal state uses the primary colour, amber warning under 5 minutes, red danger under 1 minute (fixed in P7.4 U1, which had left the timer green at all times).
+
+**What no longer holds from sections 2 and 3.**
+
+- Concept C is no longer the shipped direction, and the rationale in 3.2 (primary colour visually distinct from the amber and red timer states) is replaced by the fact that amber and red are still clearly distinct from green.
+- The design brief section 3 statements "blue as the primary color" and "green reserved for positive signals" no longer match the product: green is both the primary colour and the positive-signal colour, so normal, correct-answer and success states share one hue. The brief itself is not edited here.
+
+**Not decided here.** Whether the brief should be amended the same way, and whether a distinct positive-signal colour is wanted later. The proficiency band scope and the deferred marker formula (section 3.3) are unchanged.
+
