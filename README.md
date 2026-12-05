@@ -26,6 +26,7 @@ engcoach/
 ├── chapter-04-ai-for-product-design/             UI design directions & interactive prototype
 ├── chapter-05-ai-for-software-design-architecture/    System architecture, ADRs, data model, OpenAPI
 ├── chapter-06-ai-coding-pair-programming/        Implementation plan & backend/frontend code
+├── chapter-07-ai-refactoring-code-review/        Code review, refactoring, UI/UX alignment review
 └── CONTRIBUTORS.md                               Weekly/chapter contribution log (if present)
 ```
 
@@ -45,6 +46,7 @@ Each chapter follows the same two-folder convention:
 | 04 — AI for Product Design | Explore 3 UI design directions, select one, build an interactive HTML/JS prototype | `product-design-brief.md`, `product-design.md`, `design/concepts/`, `prototype/` |
 | 05 — AI for Software Design & Architecture | System architecture, system context, data model, API contract, ADRs | `software-architecture.md`, `architecture-review.md`, `design/data-model.mmd`, `design/openapi.yaml`, `docs/decisions/ADR-00x-*.md` |
 | 06 — AI Coding & Pair Programming | Slice-based implementation plan, backend code (Spring Boot) built slice by slice | `implementation-plan.md`, `taskflow-app/backend/engcoach-backend/` |
+| 07 — AI Refactoring & Code Review | Review the code (P7.1), investigate runtime failures when there is one (P7.2), refactor accepted findings one pull request each (P7.3), review UI/UX against the approved design (P7.4) | `code-review-and-refactoring.md`, `evidence/p7.4/` |
 
 ## Architecture & stack
 
@@ -91,6 +93,10 @@ export JWT_SECRET=replace-with-a-real-32-plus-character-secret
 
 mvn spring-boot:run
 ```
+
+For a quick local run without setting these variables, use the `dev` profile:
+`mvn spring-boot:run "-Dspring-boot.run.profiles=dev"`. Outside `dev`, `DB_PASSWORD`
+and `JWT_SECRET` have no default and the application stops at startup if they are missing.
 
 Run tests:
 
