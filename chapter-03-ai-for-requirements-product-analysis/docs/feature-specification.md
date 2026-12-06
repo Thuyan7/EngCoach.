@@ -37,6 +37,7 @@ Failure: starting new test while one in progress → resumes existing one.
 Recovery: closing/reopening restores exact progress and remaining time; timer keeps running against real elapsed time.
 Persistence: each answer auto-saved as user progresses.
 Authorization: only the attempt owner can resume/submit it.
+Timeout behavior (decision recorded 2026-12-05, PRD OQ-003): the server computes the remaining time; at zero the app submits automatically (retried up to 5 times on failure); after the deadline the server rejects answer saves (409) but still accepts a submit and grades the answers already saved; starting the same timed attempt again after the deadline grades the old attempt and opens a fresh one. Part practice is untimed.
 
 ## 6. Submit & Grading
 Success: submit → auto-score → unanswered = incorrect → score + explanations within 5s.
@@ -44,6 +45,7 @@ Failure: AI explanation generation fails for some items → score still shown; a
 Recovery: retrying re-requests explanation without re-scoring.
 Persistence: submitted attempt saved permanently as a completed record.
 Authorization: only owner can submit/view graded result.
+Score representation (decision recorded 2026-12-05, PRD OQ-004): correct out of total and per-Part accuracy; an estimated Listening and Reading score each on a 5 to 495 scale rounded to a multiple of 5, available only when the attempt contains every Part of that section; an estimated total only when both sections have an estimate. These are estimates, not official ETS scores.
 
 ## 7. View Progress History & Chart
 Success: view list of attempts + score trend chart.

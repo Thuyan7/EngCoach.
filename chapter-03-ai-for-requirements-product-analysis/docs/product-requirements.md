@@ -220,6 +220,8 @@ The system shall allow users to take a full-length mock test consisting of **200
 - Then the system applies the approved timeout behavior defined for mock tests.
 
 > **Open product decision:** The exact timeout behavior (for example, automatic submission or another approved handling) is not yet defined in the source requirements and must be approved before implementation.
+>
+> **Decision recorded 2026-12-05 (OQ-003):** the timeout behavior is approved as described in OQ-003 below. The original text above is kept for traceability.
 
 ---
 
@@ -489,11 +491,25 @@ The exact system behavior when the mock test timer expires has not yet been deci
 
 **Status:** Human decision needed.
 
+**Resolved 2026-12-05 (project owner, P8.2).** The behavior of the implemented system is approved. It applies to every timed attempt (the full mock test, 2 hours, and a selected-Parts Test, whose limit is the sum of the chosen Parts' durations); Part practice is untimed.
+
+- The countdown is computed by the server from the real elapsed time, so closing and reopening the attempt does not reset it.
+- When the remaining time reaches zero, the app submits the attempt automatically. If that submit fails it is retried up to 5 times, and a manual Submit button stays available.
+- After the deadline the server no longer saves answers: saving returns 409 and the earlier saved answer is unchanged.
+- A submit that reaches the server after the deadline is still accepted and grades the answers that were already saved. Unanswered questions count as incorrect.
+- If the learner starts the same timed attempt again after the deadline, the old attempt is graded with its saved answers and a fresh attempt is opened.
+
 ### OQ-004 — Score Representation
 
 The PRD requires a score/result after grading, but the exact representation of that score has not yet been decided.
 
 **Status:** Human decision needed.
+
+**Resolved 2026-12-05 (project owner, P8.2).** The implemented representation is approved:
+
+- After grading, the result shows correct answers out of the total, and per-Part accuracy.
+- An estimated TOEIC score is shown for Listening (Parts 1 to 4) and Reading (Parts 5 to 7), each on a 5 to 495 scale rounded to a multiple of 5, computed linearly from the share of correct answers. A section has an estimate only when the attempt contains every Part of that section.
+- The estimated total (10 to 990) is shown only when both sections have an estimate. It is an estimate, not an official ETS score.
 
 > These open questions must not be converted into Functional Requirements with a concrete product behavior until the team approves a decision.
 
