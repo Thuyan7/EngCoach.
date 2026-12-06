@@ -189,3 +189,111 @@ Until N8 and N9 are implemented, G6 and G7 are reported as "not yet available", 
 - [x] AI-dependent behavior is tested through a stub with failure handling (section 7, N6, N7).
 - [x] Nothing outside the approved scope is planned (section 11).
 - [x] Owner approval (section 12), 2026-12-05.
+
+## 14. Edge-case matrix (P8.2)
+
+Status: **approved by the project owner on 2026-12-05.** The owner accepted the recommended cut line (E1, E2, E14, E5, E6) and accepted every recommendation in the "Needs decision" table. No test is written in this step; P8.3 implements the cases in the cut line.
+
+Method: the cases below are the ones the approved strategy (sections 4 and 5) does not already cover. For every case the expected result comes from a source document, never from what the code happens to do. Where no document defines the behavior, the case is marked **needs decision** and stays out of the cut line until it is decided. Expected error bodies are asserted as the status plus the five RFC 9457 members (`type`, `title`, `status`, `detail`, `instance`) required by `software-architecture.md` section 5; tests do not pin the wording of `title` or `detail`. Layers: A = API slice, F = frontend, U = unit.
+
+Score = impact x likelihood (1 to 5 each), as in strategy section 3. Likelihood is a judgement.
+
+### Ranked case matrix
+
+| Rank | ID | Case | Score | Layer | Ready? |
+|---|---|---|---|---|---|
+| 1 | E1 | Another user's `GET /attempts/{id}/score` must be exactly 403 | 10 | A | ready |
+| 2 | E2 | Resuming a mock test restores the remaining time from real elapsed time | 8 | A | ready |
+| 3 | E14 | Saving an answer to an expired selected-Parts Test attempt (type `TEST`) is rejected | 8 | A | ready |
+| 4 | E5 | Email identity ignores case (already implemented, not pinned by a test) | 8 | A | needs confirmation (ND2) |
+| 5 | E6 | Very long password on register and login | 8 | A | needs decision (ND3) |
+| 6 | E3 | An expired attempt reports 0 seconds left, not null and not negative | 6 | A | ready |
+| 7 | E7 | Saving an answer with a blank or missing option | 6 | A | ready |
+| 8 | E8 | Starting a Test: unpublished Test id, missing parts | 6 | A | ready |
+| 9 | E4 | Two users start the same practice: no shared attempt | 5 | A | ready |
+
+**Cut line (approved): after rank 5.** Implement E1, E2 and E14 now (all ready). Implement E5 once you confirm ND2 and E6 once ND3 is decided. E3, E7, E8 and E4 stay below the line: the behavior is documented and the likelihood of a defect is low; they can be added later at little cost.
+
+### Case details
+
+**E1 - Another user's score is 403.**
+Setup: user A submits an attempt; user B has a valid token. Action: B calls `GET /attempts/{A's attempt id}/score`.
+Expected: 403 with an RFC 9457 body, and no score data in the body. Source: `software-architecture.md` section 5 ("Accessing another user's attempt: 403, never 404"); `openapi.yaml` `GET /attempts/{id}/score` lists 403; `feature-specification.md` section 6 Authorization.
+Why it is not a duplicate: the existing check in `TestCatalogAndSelectedAttemptTest` asserts only `is4xxClientError`, so a 404 (which the architecture forbids) would pass today.
+Layer: A.
+
+**E2 - Resume restores the remaining time.**
+Setup: a MOCK_TEST attempt whose `startedAt` is set 1800 seconds in the past through the repository. Action: `GET /attempts/{id}`.
+Expected: 200 and `remainingSeconds` equals 7200 - 1800 = 5400 within a small tolerance (5 seconds); not reset to 7200 and not null. Source: `feature-specification.md` section 5 Recovery ("timer keeps running against real elapsed time"); `openapi.yaml` `GET /attempts/{id}` (server-computed remaining time); `openapi.yaml` `POST /attempts` (2-hour limit).
+Why it is not a duplicate: the existing test `getAttempt_onMockTest_returnsNonNullServerComputedRemainingSeconds` asserts only that the value is not null. This also corrects strategy risk K12, which I marked "covered" too generously.
+Layer: A.
+
+**E14 - Expired selected-Parts Test attempt rejects answers.**
+Setup: a published Test; start an attempt of type TEST for one Part; set `startedAt` beyond the Part's duration; one answer already saved. Action: `PUT /attempts/{id}/answers/{questionId}` with a different option.
+Expected: 409 with an RFC 9457 body; the new answer is not stored and the earlier answer is unchanged. Source: `openapi.yaml` `PUT .../answers/...` 409 ("Time limit has expired ..."); `openapi.yaml` `POST /attempts` ("TEST takes its time limit from the durations of the chosen Parts"); `feature-specification.md` section 5.
+Why it is not a duplicate: the existing expiry tests are named for MOCK_TEST only.
+Layer: A.
+
+**E5 - Email identity ignores case (needs confirmation ND2).**
+Setup: `user@example.com` is registered. Action: register `User@Example.com`; then log in with the other casing; request a password reset with the other casing.
+Expected (to be confirmed): register returns 409 and creates no second row; login succeeds; the reset request behaves as for a registered email. Source: `feature-specification.md` section 1 says "email already registered" but does not say whether case matters. The code already treats the email case-insensitively (`existsByEmailIgnoreCase` on register, `findByEmailIgnoreCase` on login and forgot-password), so this case would pin a behavior that exists, once you confirm it is the intended one.
+Why it is not a duplicate: no existing test name mentions case. Residual risk to note, not to test now: the unique constraint on the email column follows the database collation, so two requests with different casing arriving at the same moment are not guarded the same way on H2 and MySQL (the R5 race fix covers the same spelling). Leading or trailing spaces are not trimmed; whether `@Email` already rejects them with 422 is not verified here.
+Layer: A.
+
+**E6 - Very long password (needs decision ND3).**
+Setup: none. Action: register, then log in, with a 100-character password.
+Expected: undefined. The specification says "short password" is invalid and defines no maximum; the code validates only a minimum of 8. Suspected defect, **not reproduced** (Maven cannot run in the drafting environment): the BCrypt algorithm uses only the first 72 bytes, and some Spring Security versions reject longer input with an exception, which could surface as a 500 for ordinary user input. If chosen, reproduce first (the conditional $systematic-debugging step), then decide the policy.
+Layer: A.
+
+**E3 - Expired attempt reads 0 seconds.**
+Setup: a MOCK_TEST attempt with `startedAt` 7260 seconds ago. Action: `GET /attempts/{id}`.
+Expected: 200 and `remainingSeconds` is 0 (not null, not negative). Source: `openapi.yaml` `GET /attempts/{id}` ("null means untimed, not 0 seconds left", so an expired timed attempt reports 0). Layer: A.
+
+**E7 - Blank or missing answer option.**
+Setup: an in-progress attempt with one saved answer. Action: `PUT .../answers/{questionId}` with `{"chosenOption": ""}`, and with `{}`.
+Expected: 422 with an RFC 9457 body that has field-level detail; nothing is saved; the saved answer is unchanged. Source: `software-architecture.md` section 5 (validation failure: 422, field-level detail); `openapi.yaml` request body is required. Layer: A.
+
+**E8 - Starting a Test.**
+Setup: one published Test and one unpublished Test. Action (a): `POST /attempts` with the unpublished Test id. Action (b): `POST /attempts` of type TEST with no `parts`.
+Expected: (a) 404; (b) 422, both with an RFC 9457 body. Source: `openapi.yaml` `POST /attempts` (404: "does not exist or is not published"; 422: "TEST with missing or invalid testId/parts"). Existing coverage: `TestNotFoundProblemTest` covers an unknown id only. Layer: A.
+
+**E4 - No sharing between users.**
+Setup: users A and B, same Part with questions. Action: A starts Part practice and saves an answer; B starts the same Part practice.
+Expected: B receives a different attempt id with no answers; `GET /attempts/{A's id}` by B is 403. Source: `feature-specification.md` section 5 Authorization ("only the attempt owner can resume/submit it"). Layer: A.
+
+### Needs decision
+
+| ID | Question | Evidence | Blocks | Decision (2026-12-05) |
+|---|---|---|---|---|
+| ND1 | What must happen when a mock test reaches its time limit? Is the implemented behavior the approved one? | `product-requirements.md` AC-004.3 and OQ-003 say the timeout behavior is "not yet defined ... human decision needed". Implemented: the client submits automatically at zero; the server rejects answer saves after the deadline (409, documented in `openapi.yaml`); submit after the deadline is still accepted and grades the saved answers (stated only in a code comment); starting again after expiry grades the old attempt and opens a new one. No approved document states this. | Strategy test **N1** (submit after the deadline) and the expiry expectations in K1 | **Approved as implemented.** Recorded in the feature specification section 5 and in PRD OQ-003 (separate pull request). Strategy test N1 is unblocked |
+| ND2 | Is an email the same identity regardless of case? (Spaces: should they be trimmed or rejected?) | E5. The code already ignores case in lookups; the specification is silent. | E5 | **Confirmed.** Case-insensitive identity is intended; E5 pins it with a test. Surrounding spaces are rejected, not trimmed. No code change for case |
+| ND3 | What is the maximum password length, and what happens above it? | E6 | E6 | **Accepted.** Reproduce first; if confirmed, reject passwords over 72 bytes with a 422 field error. That is a behavior change and is named again before any code is changed |
+| ND4 | Is the implemented score representation the approved one (estimate 5 to 495 per section, multiples of 5, a total only when both sections exist)? | `product-requirements.md` OQ-004 says the representation is "not yet decided". Unit tests already pin specific values that came from the implementation, not from an approved document. | Boundary-value score tests (0 correct, all correct, partial) | **Approved as implemented.** Recorded in the feature specification section 6 and in PRD OQ-004 (separate pull request). Boundary-value score tests are unblocked |
+| ND5 | Should the app warn when the learner leaves with an answer whose save failed? | `README.md` of the app says an answer being saved at the exact moment of expiry is not saved; the specification is silent | none now | **No new behavior;** keep it documented |
+| ND6 | When a new reset link is requested, does the older link stay valid? | `feature-specification.md` section 3 says "can request a new link anytime" and tokens are "single-use, time-limited"; it is silent on older links | none now | **Decide later;** low impact, no test now |
+
+### Considered and not recommended
+
+- Tampered token at the route level: a token with a changed payload or wrong key is already rejected by `JwtServiceTest` (`tokenSignedWithWrongKey_returnsEmpty`, `malformedToken_returnsEmpty`) and the route-level 401 path is covered by `JwtProtectionTest`; an extra route test adds little.
+- Oversized or HTML-bearing AI explanation: the request caps the output at 300 tokens, the column holds up to 16 MB, and the frontend does not render user HTML (app `README.md`). Malformed and failing AI responses are already covered by strategy N6.
+
+### How the cases you listed map
+
+| Case you listed | Where it is covered |
+|---|---|
+| Duplicate registration | Existing (409, no duplicate row, race test); variant E5 (different casing) |
+| Wrong, expired or tampered JWT | Wrong key and malformed: existing unit and route tests; expired at route level: strategy N2; tampered: not recommended |
+| Another user's attempt | Existing 403 tests; E1 (exact status of score), E4 |
+| Starting a test that does not exist | Existing (unknown id, 404); E8 (unpublished, missing parts) |
+| Submitting twice | Existing (idempotent, concurrent) |
+| Submitting after the timer expired | Strategy N1, blocked by ND1; E14 for the TEST type |
+| Missing or invalid answers | Existing (option not in question, other Part); E7 (blank or missing) |
+| Connection lost mid-test, then resume | Existing (failed save with Retry, restore after refresh); E2 (time arithmetic); ND5 |
+| Scoring boundary values | Existing unit tests; API-level boundaries blocked by ND4 |
+| AI timeout or malformed output | Existing timeout test; strategy N6 |
+
+### Corrections to the approved strategy found during this step
+
+1. Strategy risk K12 (client and server disagree on remaining time) was marked "covered"; the existing test asserts only a non-null value. E2 closes the gap.
+2. Strategy test N1 was approved with an expected result taken from a code comment, not from an approved document (ND1). N1 was blocked until ND1 was decided; ND1 is now approved (see the table above), so N1 may be implemented with the approved behavior as its expected result.
+3. The existing score-isolation check accepts any 4xx status (E1).
