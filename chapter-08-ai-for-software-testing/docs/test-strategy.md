@@ -297,3 +297,31 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 1. Strategy risk K12 (client and server disagree on remaining time) was marked "covered"; the existing test asserts only a non-null value. E2 closes the gap.
 2. Strategy test N1 was approved with an expected result taken from a code comment, not from an approved document (ND1). N1 was blocked until ND1 was decided; ND1 is now approved (see the table above), so N1 may be implemented with the approved behavior as its expected result.
 3. The existing score-isolation check accepts any 4xx status (E1).
+
+## 15. Test status (P8.3)
+
+Updated 2026-12-06 after the owner approved the first P8.3 group. Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+
+| Strategy ID | Risk | Test | Status | Evidence |
+|---|---|---|---|---|
+| N1 | K1 | Submit after the deadline still grades the saved answers | Covered | PR #59, `evidence/p8.3-attempt-timing-access.md` |
+| E2 | K1, K12 | Resume restores the remaining time from real elapsed time | Covered | same |
+| E14 | K1 | Expired selected-Parts Test attempt rejects answers (409) | Covered | same |
+| E1 | K6 | Another user's score is exactly 403 | Covered | same |
+| N2 | K2 | Expired token on a protected route returns 401 | Not started | |
+| N3 | K2 | Frontend: 401 mid-test, log in again, resume | Not started | |
+| N4 | K6, K13 | Every secured operation in `openapi.yaml` returns 401 without a token | Not started | |
+| N5 | K6 | Part-stats and mistakes exclude another user's attempts | Not started | |
+| N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Not started | |
+| N7 | K3 | Guard: tests cannot reach the real AI | Not started | |
+| N8 | K4 | CI job with a MySQL service container | Not started (needs the CI change) | |
+| N9 | K7 | One Playwright end-to-end scenario | Not started (needs the CI change) | |
+| E5 | K11 | Email identity ignores case | Not started | |
+| E6 | K11 | Very long password | Not started (reproduce first) | |
+
+Risk level view after this group:
+
+- K1 (attempt lost or unusable at expiry): API side covered by N1, E2, E14 and the older expiry tests. Still open: N2 and N3 for the token side (K2).
+- K12 (client and server disagree on the remaining time): now covered by E2, which corrects the "covered" claim made in section 4 earlier.
+- K6 (cross-user access): E1 covered. Still open: N4 and N5.
+- E3 (an expired attempt reports 0 seconds) needs no new test: the older test `saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist` already asserts `remainingSeconds` is 0.
