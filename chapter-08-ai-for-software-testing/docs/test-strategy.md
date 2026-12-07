@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-06 after the owner approved the first P8.3 group. Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-07 after the owner approved the second P8.3 group (first group approved 2026-12-06). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -308,10 +308,10 @@ Updated 2026-12-06 after the owner approved the first P8.3 group. Statuses: **Co
 | E2 | K1, K12 | Resume restores the remaining time from real elapsed time | Covered | same |
 | E14 | K1 | Expired selected-Parts Test attempt rejects answers (409) | Covered | same |
 | E1 | K6 | Another user's score is exactly 403 | Covered | same |
-| N2 | K2 | Expired token on a protected route returns 401 | Not started | |
+| N2 | K2 | Expired token on a protected route returns 401 | Covered | PR #61, `evidence/p8.3-auth-isolation.md` |
 | N3 | K2 | Frontend: 401 mid-test, log in again, resume | Not started | |
-| N4 | K6, K13 | Every secured operation in `openapi.yaml` returns 401 without a token | Not started | |
-| N5 | K6 | Part-stats and mistakes exclude another user's attempts | Not started | |
+| N4 | K6, K13 | Every secured operation in `openapi.yaml` returns 401 without a token | Covered | same |
+| N5 | K6 | Part-stats and mistakes exclude another user's attempts | Covered | same |
 | N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Not started | |
 | N7 | K3 | Guard: tests cannot reach the real AI | Not started | |
 | N8 | K4 | CI job with a MySQL service container | Not started (needs the CI change) | |
@@ -321,7 +321,8 @@ Updated 2026-12-06 after the owner approved the first P8.3 group. Statuses: **Co
 
 Risk level view after this group:
 
-- K1 (attempt lost or unusable at expiry): API side covered by N1, E2, E14 and the older expiry tests. Still open: N2 and N3 for the token side (K2).
+- K1 (attempt lost or unusable at expiry): API side covered by N1, E2, E14 and the older expiry tests.
+- K2 (token expires mid-test): the route-level API side is covered by N2. Still open: N3, the frontend behavior after a 401.
 - K12 (client and server disagree on the remaining time): now covered by E2, which corrects the "covered" claim made in section 4 earlier.
-- K6 (cross-user access): E1 covered. Still open: N4 and N5.
+- K6 (cross-user access): covered by E1, N4 and N5. N4 also closes the security-requirement part of K13.
 - E3 (an expired attempt reports 0 seconds) needs no new test: the older test `saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist` already asserts `remainingSeconds` is 0.

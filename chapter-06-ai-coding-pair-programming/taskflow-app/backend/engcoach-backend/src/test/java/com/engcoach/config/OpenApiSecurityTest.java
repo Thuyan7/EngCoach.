@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 /**
- * P8.3, authentication. Risk K2 (a route that should need a login does not, or a public route is locked): test N4.
+ * P8.3, authentication. Risks K6 (cross-user access) and K13 (code and openapi.yaml drift on security requirements): test N4.
  *
  * openapi.yaml is the source of truth. An operation that declares `security: bearerAuth` must answer 401 when
  * called with no token; an operation that declares none must not be rejected by the security layer. The test
