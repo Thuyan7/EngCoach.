@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * P8.3, authentication. Risk K3 (a learner keeps using, or is wrongly locked out by, an expired session): test N2.
+ * P8.3, authentication. Risk K2 (the token expires in the middle of a test): test N2.
  *
  * Expected result: ADR-003 and the app README say an expired token returns 401 and the learner logs in again.
  * software-architecture.md section 5 says the error body is RFC 9457. JwtServiceTest already proves the parser
