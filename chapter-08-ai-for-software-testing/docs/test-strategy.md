@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-08 after the owner approved N3, N6 and N7 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-08 after the owner approved N3, N6, N7 and E5 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -316,7 +316,7 @@ Updated 2026-12-08 after the owner approved N3, N6 and N7 (first group 2026-12-0
 | N7 | K3 | Guard: tests cannot reach the real AI | Covered | same |
 | N8 | K4 | CI job with a MySQL service container | Not started (needs the CI change) | |
 | N9 | K7 | One Playwright end-to-end scenario | Not started (needs the CI change) | |
-| E5 | K11 | Email identity ignores case | Not started | |
+| E5 | K11 | Email identity ignores case | Covered | PR #67, `evidence/p8.3-email-case.md` |
 | E6 | K11 | Very long password | Not started (reproduce first) | |
 
 Risk level view after this group:
@@ -327,3 +327,4 @@ Risk level view after this group:
 - K6 (cross-user access): covered by E1, N4 and N5. N4 also closes the security-requirement part of K13.
 - E3 (an expired attempt reports 0 seconds) needs no new test: the older test `saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist` already asserts `remainingSeconds` is 0.
 - K3 (an AI failure blocks or changes scoring): covered by N6 (500, 429, empty content, malformed JSON; retry after recovery; score unchanged), N7 (no test holds a real key), `ExplanationTimeoutTest` and the no-key test. Not guarded: the vocabulary word lookup also calls two outside hosts; its tests use a mock.
+- K11 (account identity): E5 pins that an email is one identity whatever its letter case (register 409, login signs in the same user, reset acts for that user), as decided in ND2. Still open: E6 (very long password). Surrounding spaces and the different-casing race are not tested.
