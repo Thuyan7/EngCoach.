@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-07 after the owner approved the second P8.3 group (first group approved 2026-12-06). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-08 after the owner approved N3 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -309,7 +309,7 @@ Updated 2026-12-07 after the owner approved the second P8.3 group (first group a
 | E14 | K1 | Expired selected-Parts Test attempt rejects answers (409) | Covered | same |
 | E1 | K6 | Another user's score is exactly 403 | Covered | same |
 | N2 | K2 | Expired token on a protected route returns 401 | Covered | PR #61, `evidence/p8.3-auth-isolation.md` |
-| N3 | K2 | Frontend: 401 mid-test, log in again, resume | Not started | |
+| N3 | K2 | Frontend: 401 mid-test, log in again, resume | Covered | PR #63, `evidence/p8.3-session-expiry-mid-test.md` |
 | N4 | K6, K13 | Every secured operation in `openapi.yaml` returns 401 without a token | Covered | same |
 | N5 | K6 | Part-stats and mistakes exclude another user's attempts | Covered | same |
 | N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Not started | |
@@ -322,7 +322,7 @@ Updated 2026-12-07 after the owner approved the second P8.3 group (first group a
 Risk level view after this group:
 
 - K1 (attempt lost or unusable at expiry): API side covered by N1, E2, E14 and the older expiry tests.
-- K2 (token expires mid-test): the route-level API side is covered by N2. Still open: N3, the frontend behavior after a 401.
+- K2 (token expires mid-test): covered by N2 (route-level 401) and N3 (frontend: 401 on save or submit, log in again, the same attempt resumes with the saved answers). After logging in again the learner lands on Home and returns through Practice Tests; N3 pins that path without judging it. An answer chosen at the moment of expiry is lost (ND5, documented).
 - K12 (client and server disagree on the remaining time): now covered by E2, which corrects the "covered" claim made in section 4 earlier.
 - K6 (cross-user access): covered by E1, N4 and N5. N4 also closes the security-requirement part of K13.
 - E3 (an expired attempt reports 0 seconds) needs no new test: the older test `saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist` already asserts `remainingSeconds` is 0.
