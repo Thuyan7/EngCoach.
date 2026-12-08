@@ -6,6 +6,7 @@
 ## 1. Registration
 Success: submit email+password → account created → auto-login → dashboard.
 Failure: email already registered; invalid format/short password → inline validation.
+Resolved 2026-12-08 (ND3): a password longer than 72 bytes in UTF-8 is also rejected with inline validation (422), because the hashing algorithm ignores everything past 72 bytes. The same limit applies to the new password in section 3. Login does not apply it, so an account created before this rule can still log in.
 Recovery: correct field and resubmit without losing other fields.
 Persistence: account stored on success; password stored hashed.
 Authorization: public action, no auth required.
