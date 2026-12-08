@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-08 after the owner approved N3 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-08 after the owner approved N3, N6 and N7 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -312,8 +312,8 @@ Updated 2026-12-08 after the owner approved N3 (first group 2026-12-06, second g
 | N3 | K2 | Frontend: 401 mid-test, log in again, resume | Covered | PR #63, `evidence/p8.3-session-expiry-mid-test.md` |
 | N4 | K6, K13 | Every secured operation in `openapi.yaml` returns 401 without a token | Covered | same |
 | N5 | K6 | Part-stats and mistakes exclude another user's attempts | Covered | same |
-| N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Not started | |
-| N7 | K3 | Guard: tests cannot reach the real AI | Not started | |
+| N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Covered | PR #65, `evidence/p8.3-ai-failure.md` |
+| N7 | K3 | Guard: tests cannot reach the real AI | Covered | same |
 | N8 | K4 | CI job with a MySQL service container | Not started (needs the CI change) | |
 | N9 | K7 | One Playwright end-to-end scenario | Not started (needs the CI change) | |
 | E5 | K11 | Email identity ignores case | Not started | |
@@ -326,3 +326,4 @@ Risk level view after this group:
 - K12 (client and server disagree on the remaining time): now covered by E2, which corrects the "covered" claim made in section 4 earlier.
 - K6 (cross-user access): covered by E1, N4 and N5. N4 also closes the security-requirement part of K13.
 - E3 (an expired attempt reports 0 seconds) needs no new test: the older test `saveAnswer_afterMockTestExpires_returns409AndDoesNotPersist` already asserts `remainingSeconds` is 0.
+- K3 (an AI failure blocks or changes scoring): covered by N6 (500, 429, empty content, malformed JSON; retry after recovery; score unchanged), N7 (no test holds a real key), `ExplanationTimeoutTest` and the no-key test. Not guarded: the vocabulary word lookup also calls two outside hosts; its tests use a mock.
