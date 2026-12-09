@@ -159,7 +159,7 @@ A release candidate is a commit on `main`. Every gate needs a runnable command.
 | G8 | CI is green on the release commit | `gh run list --branch main --limit 1 --json conclusion,headSha` |
 | G9 | No real AI call from tests | N7 passes (inside G1) |
 
-Until N8 and N9 are implemented, G6 and G7 are reported as "not yet available", not as passed.
+Until N8 and N9 are implemented, G6 and G7 are reported as "not yet available", not as passed. Update 2026-12-09: N8 exists, so G6 is now available and is reported from the CI job `Backend persistence tests on MySQL`; G7 stays "not yet available" until N9.
 
 ## 11. Explicitly not tested, and why
 
@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-08 after the owner approved N3, N6, N7, E5 and E6 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-09 after the owner approved N3, N6, N7, E5, E6 and N8 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -314,7 +314,7 @@ Updated 2026-12-08 after the owner approved N3, N6, N7, E5 and E6 (first group 2
 | N5 | K6 | Part-stats and mistakes exclude another user's attempts | Covered | same |
 | N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Covered | PR #65, `evidence/p8.3-ai-failure.md` |
 | N7 | K3 | Guard: tests cannot reach the real AI | Covered | same |
-| N8 | K4 | CI job with a MySQL service container | Not started (needs the CI change) | |
+| N8 | K4 | CI job with a MySQL service container | Covered | PR #72, `evidence/p8.3-mysql-job.md` |
 | N9 | K7 | One Playwright end-to-end scenario | Not started (needs the CI change) | |
 | E5 | K11 | Email identity ignores case | Covered | PR #67, `evidence/p8.3-email-case.md` |
 | E6 | K11 | Very long password | Defect found, fixed, Covered | PR #70 (fix and tests), `evidence/p8.3-long-password.md` |
@@ -329,3 +329,4 @@ Risk level view after this group:
 - K3 (an AI failure blocks or changes scoring): covered by N6 (500, 429, empty content, malformed JSON; retry after recovery; score unchanged), N7 (no test holds a real key), `ExplanationTimeoutTest` and the no-key test. Not guarded: the vocabulary word lookup also calls two outside hosts; its tests use a mock.
 - K11 (account identity): E5 pins that an email is one identity whatever its letter case (register 409, login signs in the same user, reset acts for that user), as decided in ND2. Surrounding spaces and the different-casing race are not tested.
 - E6 (very long password) found a real defect: a password over 72 bytes was accepted and silently cut by BCrypt, so login accepted any text sharing the first 72 bytes (reproduced on CI, probe run 48056110459; no 500 occurred). The owner approved the fix on 2026-12-08: register and reset-password reject it with 422 (bytes, not characters); login is unchanged so older accounts still sign in. Those older accounts are not migrated. The reset page shows only a generic 422 message for this case; a clearer message is an open follow-up.
+- K4 (H2 and MySQL differ): the persistence subset now runs on a real MySQL 8 in CI (N8): 8 tests pass, and the log shows only MySQL connections. No MySQL-specific defect was found. `LongTextColumnsTest` is a reflection check and adds no MySQL evidence. The rest of the suite stays on H2.
