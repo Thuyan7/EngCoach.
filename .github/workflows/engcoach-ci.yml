@@ -6,11 +6,13 @@ on:
     paths:
       - "chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend/**"
       - "chapter-06-ai-coding-pair-programming/taskflow-app/frontend/**"
+      - "chapter-06-ai-coding-pair-programming/taskflow-app/e2e/**"
       - ".github/workflows/engcoach-ci.yml"
   pull_request:
     paths:
       - "chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend/**"
       - "chapter-06-ai-coding-pair-programming/taskflow-app/frontend/**"
+      - "chapter-06-ai-coding-pair-programming/taskflow-app/e2e/**"
       - ".github/workflows/engcoach-ci.yml"
   workflow_dispatch:
 
@@ -80,6 +82,106 @@ jobs:
           -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver
           -Dspring.jpa.database-platform=org.hibernate.dialect.MySQLDialect
           test
+
+  e2e:
+    name: End-to-end journey (Playwright, Chromium)
+    runs-on: ubuntu-latest
+    # P8.3 N9: the real backend (on a throwaway MySQL 8, no Anthropic key, sample question bank) and the real
+    # frontend, driven by one Playwright scenario. The passwords and the JWT secret are CI-only values.
+    env:
+      APP_DIR: chapter-06-ai-coding-pair-programming/taskflow-app
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci-only-root-password
+          MYSQL_DATABASE: engcoach_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -pci-only-root-password"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend/pom.xml
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build the backend jar
+        working-directory: chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Start the backend (no Anthropic key, sample questions on)
+        working-directory: chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend
+        env:
+          DB_URL: jdbc:mysql://127.0.0.1:3306/engcoach_e2e?useSSL=false&allowPublicKeyRetrieval=true
+          DB_USERNAME: root
+          DB_PASSWORD: ci-only-root-password
+          JWT_SECRET: ci-only-jwt-secret-for-the-e2e-job-0123456789
+          ENGCOACH_SEED_SAMPLE_QUESTIONS: "true"
+        run: |
+          nohup java -jar target/engcoach-backend-0.1.0-S1.jar > "$GITHUB_WORKSPACE/backend.log" 2>&1 &
+          echo "backend started"
+      - name: Install and start the frontend dev server
+        working-directory: chapter-06-ai-coding-pair-programming/taskflow-app/frontend
+        env:
+          VITE_DEV_API_TARGET: http://127.0.0.1:8080
+        run: |
+          npm ci
+          nohup npm run dev -- --host 127.0.0.1 > "$GITHUB_WORKSPACE/frontend.log" 2>&1 &
+          echo "frontend started"
+      - name: Wait until both servers answer and the sample questions are loaded
+        run: |
+          for i in $(seq 1 60); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/parts || true)
+            [ "$code" = "401" ] && break
+            sleep 2
+          done
+          echo "backend answered with $code"
+          [ "$code" = "401" ] || { echo "backend did not come up"; tail -n 60 backend.log; exit 1; }
+          token=$(curl -s -X POST http://127.0.0.1:8080/auth/register -H 'Content-Type: application/json' \
+            -d '{"email":"e2e-warmup@example.com","password":"warmup-password-123"}' | jq -r .accessToken)
+          for i in $(seq 1 60); do
+            parts=$(curl -s http://127.0.0.1:8080/parts -H "Authorization: Bearer $token" | jq -r 'length' 2>/dev/null || echo 0)
+            [ "$parts" -gt 0 ] 2>/dev/null && break
+            sleep 2
+          done
+          echo "parts loaded: $parts"
+          [ "$parts" -gt 0 ] 2>/dev/null || { echo "sample questions were not loaded"; tail -n 60 backend.log; exit 1; }
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5173/ || true)
+            [ "$code" = "200" ] && break
+            sleep 2
+          done
+          echo "frontend answered with $code"
+          [ "$code" = "200" ] || { echo "frontend did not come up"; tail -n 60 frontend.log; exit 1; }
+      - name: Install the scenario and Chromium
+        working-directory: chapter-06-ai-coding-pair-programming/taskflow-app/e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run the scenario
+        working-directory: chapter-06-ai-coding-pair-programming/taskflow-app/e2e
+        run: npx playwright test
+      - name: Keep the report and the server logs when the scenario fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-evidence
+          path: |
+            chapter-06-ai-coding-pair-programming/taskflow-app/e2e/playwright-report
+            chapter-06-ai-coding-pair-programming/taskflow-app/e2e/test-results
+            backend.log
+            frontend.log
 
   frontend:
     name: Frontend tests and production build (Node 20)

@@ -1,0 +1,13 @@
+{
+  "name": "engcoach-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "One Playwright scenario (Chromium) for the EngCoach main journey (P8.3, N9).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1"
+  }
+}
