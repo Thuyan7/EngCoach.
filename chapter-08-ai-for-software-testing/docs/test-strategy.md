@@ -128,7 +128,7 @@ The explanation service reads `engcoach.anthropic.api-key` (blank by default) an
 | Frontend, everything | `cd FE && npm ci && npm test` | `npx vitest run`: 29 files, 230 tests passed (2026-12-02) |
 | Frontend production build | `cd FE && npm run build` | built successfully in this session |
 | MySQL persistence subset (proposed N8) | `cd BE && mvn --batch-mode -Dtest='AnswerUniquenessTest,AttemptIndexesTest,LongTextColumnsTest,AuthRegistrationRaceTest,ConcurrentSubmitTest' -Dspring.datasource.url=jdbc:mysql://127.0.0.1:3306/engcoach_test -Dspring.datasource.username=root -Dspring.datasource.password=<ci-value> -Dspring.datasource.driver-class-name=com.mysql.cj.jdbc.Driver -Dspring.jpa.database-platform=org.hibernate.dialect.MySQLDialect test` | **not verified**; whether the property overrides beat the test `application.yml` must be confirmed by the first CI run |
-| E2E (proposed N9) | `cd e2e && npm ci && npx playwright test` | **not verified**; location and tool need approval |
+| E2E (N9) | `cd e2e && npm ci && npx playwright test`, with the backend and the frontend started first (see `taskflow-app/e2e/README.md`) | verified on CI only (run 48292773247); not run locally with the real backend |
 
 Local runs need JDK 21, Maven and Node 20 or later. No Docker is needed for any local command; MySQL and E2E run only on CI.
 
@@ -159,7 +159,7 @@ A release candidate is a commit on `main`. Every gate needs a runnable command.
 | G8 | CI is green on the release commit | `gh run list --branch main --limit 1 --json conclusion,headSha` |
 | G9 | No real AI call from tests | N7 passes (inside G1) |
 
-Until N8 and N9 are implemented, G6 and G7 are reported as "not yet available", not as passed. Update 2026-12-09: N8 exists, so G6 is now available and is reported from the CI job `Backend persistence tests on MySQL`; G7 stays "not yet available" until N9.
+Until N8 and N9 are implemented, G6 and G7 are reported as "not yet available", not as passed. Update 2026-12-09: N8 exists, so G6 is now available and is reported from the CI job `Backend persistence tests on MySQL`; N9 now exists too, so G7 is available and is reported from the CI job `End-to-end journey (Playwright, Chromium)`. Both gates are now available.
 
 ## 11. Explicitly not tested, and why
 
@@ -300,7 +300,7 @@ Expected: B receives a different attempt id with no answers; `GET /attempts/{A's
 
 ## 15. Test status (P8.3)
 
-Updated 2026-12-09 after the owner approved N3, N6, N7, E5, E6 and N8 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
+Updated 2026-12-09 after the owner approved N3, N6, N7, E5, E6, N8 and N9 (first group 2026-12-06, second group 2026-12-07). Statuses: **Covered** (test merged and green on CI), **Defect found**, **Blocked**, **Not started**. Evidence for each group is in `evidence/`.
 
 | Strategy ID | Risk | Test | Status | Evidence |
 |---|---|---|---|---|
@@ -315,7 +315,7 @@ Updated 2026-12-09 after the owner approved N3, N6, N7, E5, E6 and N8 (first gro
 | N6 | K3 | AI provider errors and bad bodies leave the score unchanged | Covered | PR #65, `evidence/p8.3-ai-failure.md` |
 | N7 | K3 | Guard: tests cannot reach the real AI | Covered | same |
 | N8 | K4 | CI job with a MySQL service container | Covered | PR #72, `evidence/p8.3-mysql-job.md` |
-| N9 | K7 | One Playwright end-to-end scenario | Not started (needs the CI change) | |
+| N9 | K7 | One Playwright end-to-end scenario | Covered | PR #74, `evidence/p8.3-e2e-journey.md` |
 | E5 | K11 | Email identity ignores case | Covered | PR #67, `evidence/p8.3-email-case.md` |
 | E6 | K11 | Very long password | Defect found, fixed, Covered | PR #70 (fix and tests), `evidence/p8.3-long-password.md` |
 
@@ -330,3 +330,8 @@ Risk level view after this group:
 - K11 (account identity): E5 pins that an email is one identity whatever its letter case (register 409, login signs in the same user, reset acts for that user), as decided in ND2. Surrounding spaces and the different-casing race are not tested.
 - E6 (very long password) found a real defect: a password over 72 bytes was accepted and silently cut by BCrypt, so login accepted any text sharing the first 72 bytes (reproduced on CI, probe run 48056110459; no 500 occurred). The owner approved the fix on 2026-12-08: register and reset-password reject it with 422 (bytes, not characters); login is unchanged so older accounts still sign in. Those older accounts are not migrated. The reset page shows only a generic 422 message for this case; a clearer message is an open follow-up.
 - K4 (H2 and MySQL differ): the persistence subset now runs on a real MySQL 8 in CI (N8): 8 tests pass, and the log shows only MySQL connections. No MySQL-specific defect was found. `LongTextColumnsTest` is a reflection check and adds no MySQL evidence. The rest of the suite stays on H2.
+- K7 (each layer passes alone, the real app fails): one Playwright scenario on the real backend (MySQL, no AI key) and the real frontend passes on CI: register, log out, log in, Part 5 practice, submit, result with the explanation shown as unavailable, history (N9). One scenario, Chromium, desktop only; the Test catalog, mock test, reset, vocabulary and mistakes flows are not driven end to end.
+
+### P8.3 summary (2026-12-09)
+
+All fourteen planned tests are done: N1 to N9, E1, E2, E5, E6 and E14. One real defect was found and fixed with the owner's approval (E6, passwords over 72 bytes silently cut). Gates G6 and G7 are available. Every result comes from CI; none of the new tests was shown failing against broken production code, which P8.3 forbids. Open items: the reset page shows only a generic message for a too-long password; surrounding spaces in an email and the different-casing registration race are untested; the vocabulary word lookup is not guarded against real network calls; the probe branch `probe/e6-long-password` should be deleted on GitHub.
