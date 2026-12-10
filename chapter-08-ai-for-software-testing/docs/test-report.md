@@ -92,6 +92,8 @@ No test is red, and no defect found by the tests is open.
 
 Run on your machine: C4 and C5 in `taskflow-app/frontend` (`npm ci && npm test`, `npm run build`), C1 to C3 in `taskflow-app/backend/engcoach-backend`, and read the CI run at `https://github.com/Thuyan7/EngCoach./actions/runs/48293829839`. If a number differs from this report, the report is wrong, not your run.
 
-## 8. Decision for the owner
+## 8. Decision of the owner
 
-Whether the open items O1 to O4 block delivery or are accepted limitations is the owner's decision. This report records them and does not rate them as blocking.
+Recorded 2026-12-10 (the owner's own words, summarised): open items O1, O2, O3 and O4 are **accepted as limitations**; they do not block delivery. They stay listed in section 5 as open and are not fixed or tested by this report.
+
+O6 (the probe branch `probe/e6-long-password`) is housekeeping, not a limitation. The owner asked for it to be deleted, but the drafting environment cannot delete branches (GitHub API write refused by the proxy). The owner deletes it on GitHub.
