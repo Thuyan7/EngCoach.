@@ -1,16 +1,46 @@
-# P8.2 — Edge-case matrix (EngCoach)
+# P8.2 — Find risk-based edge cases (EngCoach)
 
-> Note on origin: the original prompt text of this step was not available when this file was written. This file is a reconstruction of the step from the document it produced (`../docs/test-strategy.md`, section 14). It is not the owner's original wording. Replace it with the original prompt if the owner still has it.
+Source: the owner's prompt, saved as given.
 
-- Interaction mode: plan-then-approve (no test is written in this step)
-- Approval gate: the owner approves the matrix and the cut line (approved 2026-12-05)
-- Canonical output: section 14 of `chapter-08-ai-for-software-testing/docs/test-strategy.md`
+* Role: OPTIONAL (use when the strategy leaves doubt about which edge cases matter most)
+* Skills: $brainstorming (required), $test-master (supporting), $systematic-debugging (conditional)
+* Interaction mode: plan-then-approve
+* Approval gate: I choose which cases to implement
 
-What the step asked for, as recorded in the strategy:
+## Inputs
 
-1. For each feature area, list edge cases (boundaries, empty and oversized input, timing, concurrency, case and encoding, failure of an outside service).
-2. Say for each case what the specification says, what the code does today, and whether a test exists.
-3. Separate the cases that need an owner decision (the "Needs decision" table, decisions ND1 to ND6) from those that do not.
-4. Propose a cut line: the few edge cases worth a test now (E1, E2, E14, E5, E6) and the ones left out, with reasons.
+* Approved strategy: ../docs/test-strategy.md
+* Feature specification (success/failure/recovery rules): ../../chapter-03-ai-for-requirements-product-analysis/docs/feature-specification.md
+* Data model + openapi.yaml: ../../chapter-05-ai-for-software-design-architecture/
+* The code paths involved (attach the real code)
 
-Constraint: a behaviour that is not defined in the specification is raised as a question, not decided by the AI.
+## Task
+
+Use $brainstorming to derive a SMALL, ranked set of high-risk cases that the strategy does not yet cover. Consider: duplicate registration, wrong/expired/tampered JWT, accessing another user's attempt, starting a test that does not exist, submitting an attempt twice, submitting after the timer expired, submitting with missing or invalid answers, connection lost mid-test then resume, scoring boundary values (0 correct, all correct, partial), AI explanation service timing out or returning malformed output.
+
+For each case give: ID, setup, action, expected observable result (HTTP status + RFC 9457 body, or UI state), the requirement it protects, and the lowest layer that can prove it. Rank by impact × likelihood and recommend a cut line (top N). Do not write tests yet.
+
+## Constraints and source precedence
+
+1. My newer decisions. 2. Feature spec. 3. Test strategy. 4. AI suggestions.
+
+* Expected results must come from the feature spec or architecture, never invented. If the expected behavior is undefined, mark it "needs decision" instead of guessing.
+* Stay inside the approved scope.
+
+## Expected output
+
+A ranked case matrix with a recommended cut line, plus a list of "needs decision" items.
+
+## Save or update
+
+After I approve, append the chosen cases to `../docs/test-strategy.md` (section "Edge-case matrix").
+
+## Human review required
+
+I choose the cut line and resolve every "needs decision" item.
+
+## Validation checklist
+
+* Every case has an expected result traceable to a source document.
+* Cases are not duplicates of what the strategy already covers.
+* Each case names the layer that proves it.
