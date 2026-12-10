@@ -136,7 +136,7 @@ The figures below come from `chapter-08-ai-for-software-testing/docs/test-report
 
 ## How AI was used, and how its output was controlled
 
-- Each step has a saved prompt under `prompts/` (chapter 8 notes where a prompt file is a reconstruction rather than the original text).
+- Each step has a saved prompt under `prompts/` (the four chapter 8 prompts, P8.1 to P8.4, are saved as the owner gave them).
 - Every output was approved by the owner before it became final; decisions are recorded in the documents (for example ND1 to ND6 in the test strategy, ADRs in chapter 5).
 - Status claims come from observed command output, not from AI summaries. An independent reviewer checked the chapter 8 report against the raw CI logs before approval.
 - Defects found while testing were reported first and fixed only after the owner decided (for example the 72-byte password limit).
