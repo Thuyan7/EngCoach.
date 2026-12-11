@@ -6,6 +6,22 @@ Scope: TOEIC Listening and Reading only. Writing, Speaking and adaptive learning
 
 Authors: Thuyan7 (An), thuynga-30.
 
+## Demo video
+
+[![EngCoach demo: a timed Part 1 test with exam-mode audio](chapter-09-ai-documentation-communication/media/engcoach-demo-poster.jpg)](chapter-09-ai-documentation-communication/media/engcoach-demo.mp4)
+
+[Watch the demo (3 min 37 s, MP4, 15 MB)](chapter-09-ai-documentation-communication/media/engcoach-demo.mp4). Click the picture or the link; GitHub opens a player page. The recording shows, in order (times are approximate):
+
+| Time | What is shown |
+|---|---|
+| 0:00 | Log in screen |
+| 0:40 | A timed test: photo question, audio that can be played once ("Exam mode"), question navigator, A to D choices |
+| 1:20 to 2:00 | Result review: audio script, your answer and the correct answer for each question, saving a word to your vocabulary from the text |
+| 2:40 | Vocabulary list with filters (All, Learning, Learned, Starred) |
+| 3:20 | Part 2 practice with the audio player, saved answer, Previous and Next, **Submit for grading** |
+
+Features that only exist in the app and are not shown (progress page, mistakes review, flashcards) are described in the [user guide](chapter-09-ai-documentation-communication/docs/user-guide.md).
+
 ## Where to start
 
 | You are | Read |
