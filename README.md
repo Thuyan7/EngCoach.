@@ -107,7 +107,7 @@ Each chapter has `docs/` (approved outputs) and `prompts/` (the prompts that pro
 | 06 | `docs/implementation-plan.md`, `taskflow-app/` |
 | 07 | `docs/code-review-and-refactoring.md`, `evidence/p7.4/` |
 | 08 | `docs/test-strategy.md`, `docs/test-report.md`, `docs/chapter-08-outcome.md`, `evidence/` |
-| 09 | `docs/user-guide.md`, `docs/developer-guide.md`, `docs/project-handover.md` |
+| 09 | `docs/user-guide.md`, `docs/developer-guide.md`, `docs/project-handover.md`, `docs/chapter-09-outcome.md`, `evidence/`, `media/` |
 
 ## How AI was used and controlled
 
