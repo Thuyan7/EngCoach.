@@ -16,7 +16,13 @@ Authors: Thuyan7 (An), thuynga-30.
 
 ## Quick start (local)
 
-Requirements: JDK 21, Maven 3.9, Node.js 20 or later, MySQL 8 with a database named `engcoach`.
+Requirements: JDK 21, Maven 3.x, Node.js 20 or later, MySQL 8.
+
+Create the database once. The `dev` profile connects as `root` with password `1234`; if your MySQL root password is different, set `DB_PASSWORD` (and `DB_USERNAME` if needed) before starting the backend.
+
+```sql
+CREATE DATABASE engcoach;
+```
 
 ```bash
 # terminal 1: backend on http://localhost:8080 (dev profile: local password, sample data)
@@ -28,6 +34,8 @@ cd chapter-06-ai-coding-pair-programming/taskflow-app/frontend
 npm ci
 npm run dev
 ```
+
+First run: the repository contains no pre-generated Tests, so the Test catalog is empty until you generate and import some. The `dev` profile loads the bundled question bank (`toeic-mock-bank.json`), but what the Practice page shows with only that data was **not verified** (no running app was available when this was written). To create Tests, follow `taskflow-app/tools/question-generator/README.md`: `python3 -m qgen.cli generate --tests 1 --mock --out out --work work` then `python3 -m qgen.cli publish --out out`, run from `tools/question-generator`, and restart the backend. `--mock` produces meaningless question text and is only for trying the app; a real run needs API keys.
 
 Windows PowerShell: use backslashes in paths and quote the profile option as `"-Dspring-boot.run.profiles=dev"`. AI explanations need `ANTHROPIC_API_KEY`; without it they are reported as unavailable and scoring is unaffected. All variables are listed in the backend README.
 
@@ -73,7 +81,7 @@ chapter-09-ai-documentation-communication/         User guide, developer guide, 
 
 Each chapter has `docs/` (approved outputs) and `prompts/` (the prompts that produced them; chapter 5 uses `prompt/`). Chapters 7 and 8 also have `evidence/`.
 
-| Chapter | Main output |
+| Chapter | Main output (paths inside the chapter folder) |
 |---|---|
 | 01 | `docs/project-brief.md` |
 | 02 | `docs/project-context.md` |
@@ -91,4 +99,4 @@ Each step has a saved prompt. The owner approved every output before it became f
 
 ## Team workflow
 
-One branch per task, merged by pull request after CI passes. CI runs on pushes to main, feat and develop and on pull requests that touch backend, frontend, e2e or the workflow file; documents-only changes do not trigger it.
+One branch per task, merged by pull request after CI passes. CI runs on pushes to `main` and `feat/develop` and on pull requests that touch backend, frontend, e2e or the workflow file; documents-only changes do not trigger it.
