@@ -12,7 +12,7 @@ Period: 2026-12-10 to 2026-12-11.
 
 - Commands were checked against the repository; where a command could not run (backend start, MySQL, real AI calls, deployment) the documents say **Blocked**, **Not run** or **Not verified** instead of claiming a result.
 - Conflicts between older design documents and the code are listed in section 6 of the handover. The architecture document was not changed.
-- Still open: the owner runs the backend steps on a machine with MySQL and Maven to confirm corrections B1 and B2.
+- Owner confirmation, 2026-12-11: the owner states that the README steps (create the database, start the backend, generate Tests with `--mock`) were run on a machine with MySQL and Maven, confirming corrections B1 and B2. No command output was provided, so this is the owner's statement and not evidence observed in this project.
 
 ## Observations
 
