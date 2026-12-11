@@ -16,7 +16,7 @@ Parent documents: [project README](../../../../README.md), [developer guide](../
 
 ## Run locally
 
-1. Start MySQL and create a database named `engcoach`.
+1. Start MySQL and create the database: `CREATE DATABASE engcoach;`. The connection URL has no auto-create option, so the database must exist. The `dev` profile connects as `root` with password `1234`; set `DB_PASSWORD` (and `DB_USERNAME`) if your account differs.
 2. From this folder, start the API with the `dev` profile. The profile supplies a local database password (`1234`), a development-only JWT secret, sample questions and generated Tests, and prints password reset tokens to the log.
 
 ```bash
@@ -32,6 +32,8 @@ mvn spring-boot:run "-Dspring-boot.run.profiles=dev"
 The API listens on `http://localhost:8080` (`PORT` changes it). Routes have no `/api` prefix, for example `POST /auth/login`.
 
 Status of this section: **Not run** in the environment where this document was written (Maven Central and MySQL are not reachable there). The commands and variable names were checked against `pom.xml`, `application.yml` and `application-dev.yml`.
+
+First run and Tests: the repository has no pre-generated Test files (`question-bank/generated/test-*.json`), so the Test catalog starts empty. The `dev` profile loads the bundled question bank `toeic-mock-bank.json` (200 questions). What the Practice page shows with only that data was **not verified**. To create Tests, use the question generator (`../../tools/question-generator/README.md`): from that folder run `python3 -m qgen.cli generate --tests 1 --mock --out out --work work`, then `python3 -m qgen.cli publish --out out` (copies `test-01.json` into `question-bank/generated/`), then restart the backend. `--mock` text is meaningless and only exercises the pipeline. Both generator commands were run on 2026-12-11 and completed (`Đề 01: 200 câu, 0 lỗi cấu trúc`).
 
 Never use the `dev` profile in a deployment: it has a public JWT secret and a weak database password.
 

@@ -2,6 +2,8 @@
 
 For a developer who must run, understand and extend EngCoach. Related: [project README](../../README.md), [backend README](../../chapter-06-ai-coding-pair-programming/taskflow-app/backend/engcoach-backend/README.md), [frontend README](../../chapter-06-ai-coding-pair-programming/taskflow-app/frontend/README.md), [handover](project-handover.md).
 
+Terminology: a **Test** is a published set of questions in the catalog; an **attempt** is one learner's run through a Test or some of its Parts; a **Part** is one of the seven TOEIC Parts; a **question** belongs to a Part; the **score** is the estimate computed from an attempt. The UI calls a full seven-Part timed attempt a **Full Test**; the code and the test documents call it `MOCK_TEST` or "mock test". They are the same thing.
+
 ## 1. Architecture in one page
 
 ```
@@ -102,4 +104,4 @@ Strategy, gates and evidence: [test-strategy.md](../../chapter-08-ai-for-softwar
 
 ## 11. CI
 
-`.github/workflows/engcoach-ci.yml`: `backend` (H2), `backend-mysql`, `frontend` (tests and build), `e2e` (Playwright, Chromium, real backend, MySQL and Vite dev server). It runs on pushes to main, feat and develop and on pull requests touching backend, frontend, e2e or the workflow file, and on manual dispatch.
+`.github/workflows/engcoach-ci.yml`: `backend` (H2), `backend-mysql`, `frontend` (tests and build), `e2e` (Playwright, Chromium, real backend, MySQL and Vite dev server). It runs on pushes to `main` and `feat/develop` and on pull requests touching backend, frontend, e2e or the workflow file, and on manual dispatch.

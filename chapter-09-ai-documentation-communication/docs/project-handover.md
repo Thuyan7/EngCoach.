@@ -2,7 +2,7 @@
 
 For a teammate or successor who takes over the project. Facts are labelled by how they were checked: **Observed** (a command was run and its output seen), **CI** (read from a CI log), **Read** (read in the repository), **Not run**, **Not implemented**, **Blocked**, **Not verified**. Related: [project README](../../README.md), [developer guide](developer-guide.md), [user guide](user-guide.md), [test report](../../chapter-08-ai-for-software-testing/docs/test-report.md).
 
-Verified commit: `main` at `7010195ff3b84af505df7dc3628c41220670832d` (documents added after the code commit `66c1eca`; no code changed since).
+Verified state: the code and configuration last changed at commit `66c1eca4a78b0bbfe5300f95ad5b325e5bc3a6af`. `git diff 66c1eca HEAD` over source, configuration and data files was empty on 2026-12-10; later commits changed documents only. Use `git log` for the current commit.
 
 ## 1. Current status
 

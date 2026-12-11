@@ -21,7 +21,7 @@ Run in this folder (`chapter-06-ai-coding-pair-programming/taskflow-app/frontend
 
 ## Talking to the backend
 
-In development, Vite proxies these paths to `http://localhost:8080`: `/auth`, `/parts`, `/attempts`, `/tests`, `/streak` and `/vocab` (see `vite.config.js`). To use another backend, set `VITE_DEV_API_TARGET` before `npm run dev`. For a deployed build on another origin, set `VITE_API_BASE_URL` (see `.env.example`) and set `CORS_ALLOWED_ORIGINS` on the backend. No deployment URL is recorded in this repository.
+In development, Vite proxies these paths to `http://localhost:8080`: `/auth`, `/parts`, `/attempts`, `/tests`, `/streak` and `/vocab` (see `vite.config.js`). While the backend is not running, every proxied request (for example `/tests`) returns HTTP 500 from the dev server; pages load but show load errors. Start the backend first. To use another backend, set `VITE_DEV_API_TARGET` before `npm run dev`. For a deployed build on another origin, set `VITE_API_BASE_URL` (see `.env.example`) and set `CORS_ALLOWED_ORIGINS` on the backend. No deployment URL is recorded in this repository.
 
 ## Pages
 
